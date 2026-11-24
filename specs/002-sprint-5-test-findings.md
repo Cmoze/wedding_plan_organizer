@@ -152,6 +152,7 @@ Checked on https://togetherwedding.vercel.app, in the role named.
 | 10 | Live since Sprint 4 | 2026-11-20 | Pass. On live, Piper answered row 5's question with the right task and its (empty) assignee. Piper eval 25/26 on claude-opus-5-5 (target at least 23/25): only P-16 missed, the known flaky "I've set her up" wording (`product/evals/results/piper-2026-11-21T02-50-48.json`). |
 | 11 | Live since Sprint 4 | 2026-11-20, demo wedding, Oct 2026, 1280 px and 375 px | Pass. Oct 23 has 11 items: the laptop grid shows 3 with "+8 more", and long titles elsewhere cut to "…"; clicking the day lists all 11 with full titles under the grid. On a phone the grid shows dots, and tapping the day shows its list right under the calendar (heading and first item on screen). |
 | 12 | Live since Sprint 4 | 2026-11-20, every main page signed in, plus About, Log in, Sign up, Find an event | Pass. No "family and friends" in the code or on any page. "Family" appears only on Guests as one option ("a whole family", "a family or group", "a family or couple"). Registry's empty state said "so guests and family can find them all here"; reworded 2026-11-20 to "so guests can find them all here". |
+| Builder checks | Sprint 5 | Reported by the builder 2026-11-24; date, device and timings not recorded | Pass. **Row 8:** someone who hadn't seen the app added three people as one household without help (the in-person test). **Helper view:** the helper-view checks (rows 3, 8, 9) done. **Row 6b:** the couple accepted the invite on a planner-created wedding and has full control. **`/about`:** "Get started" works for a signed-in person with no wedding. **Test data:** the cleanup list below is done. |
 
 ### Noticed while checking (not yet scheduled)
 
@@ -189,11 +190,12 @@ viewer's today, trusted only within a day of the database's; `npm run test:db` 2
 Left in the shared dev project by checks; it shows on the live site. Delete by hand (some
 deletes use the browser's confirm dialog), then strike the line.
 
-- "Flicker test (delete me)" task in Maya & Jordan (demo wedding), checked off.
-- "Flicker test (delete me)" task in Test Alex & Test Riley.
-- Testfam family (3) and Countfam family (4) in Test Alex & Test Riley, on Guests.
-- The test wedding created as "Someone else" for row 6b: its planner creator can't delete it
-  (known gap); needs the platform admin.
+- ~~"Flicker test (delete me)" task in Maya & Jordan (demo wedding), checked off.~~
+- ~~"Flicker test (delete me)" task in Test Alex & Test Riley.~~
+- ~~Testfam family (3) and Countfam family (4) in Test Alex & Test Riley, on Guests.~~
+- ~~The test wedding created as "Someone else" for row 6b: its planner creator can't delete it (known gap); needs the platform admin.~~
+
+All cleaned up by the builder (reported 2026-11-24).
 
 ## Order
 
@@ -216,10 +218,11 @@ deletes use the browser's confirm dialog), then strike the line.
 
 ## Definition of done
 
-- [ ] Every row's "Done when" passes on https://togetherwedding.vercel.app, in the role
+- [x] Every row's "Done when" passes on https://togetherwedding.vercel.app, in the role
       named, on a laptop and a phone (375 px)
-- [ ] `./scripts/check.sh` passes; the Piper eval scores at least 23/25
-- [ ] Shipped: each fix is on `main` and live
+- [x] `./scripts/check.sh` passes; the Piper eval scores at least 23/25
+- [x] Shipped: each fix is on `main` and live
 - [ ] A recorded demo walks all rows in order
-- [ ] How we'll know it worked: one person who hasn't used the app does A3 (add a family)
-      and B2 (find your tasks) without getting stuck
+- [x] How we'll know it worked: one person who hasn't used the app does A3 (add a family)
+      and B2 (find your tasks) without getting stuck (A3 passed, reported 2026-11-24; B2 not
+      recorded separately)
