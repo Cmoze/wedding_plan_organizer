@@ -1,7 +1,9 @@
 # Spec 004: Send and reply from the wedding inbox
 
-**Status:** In progress. Step 1 (domain and DNS) done 2026-11-25.
-**Date:** 2026-11-25
+**Status:** In progress. Step 1 (domain and DNS) done 2026-11-25. Steps 2 and 3 (inbox on the
+new domain; invites that send themselves) specced 2026-11-30 and in design; their data change
+(`email_sends`) needs the builder's OK. Steps 4 to 7 (replies and new email) not started.
+**Date:** 2026-11-25 (steps 2 and 3 added 2026-11-30)
 
 ## Progress
 
@@ -25,6 +27,10 @@
   `findInboxAddress` matches one domain, so switching it would drop mail to the old addresses.
   The code has to accept both domains first (step 2). Until then, mail sent to
   `@mail.togetherwed.com` reaches the webhook and is acknowledged and dropped.
+- **2026-11-30, scope added (builder):** invites now send themselves from the wedding's address,
+  as agreed in spec 006 ("Next (agreed 2026-11-30)"). The builder chose to do the inbox domain
+  work first, in the same feature, so an invitee's reply reaches the wedding inbox instead of
+  being dropped. See "Steps 2 and 3" below. Task file: `docs/tasks/004-inbox-sending.md`.
 
 ## Problem
 
@@ -125,6 +131,10 @@ A new table `email_suppressions` (`wedding_id`, `address`, `reason`, `created_at
 addresses. Sending runs on the server with the member's own client, so the existing rules
 apply. Members can read; only editors can insert sent rows.
 
+(2026-11-30: steps 2 and 3 propose an `email_sends` table, below. If the builder approves it,
+it holds the daily cap and bounced addresses for every kind of send, and `email_suppressions`
+here isn't needed. Revisit this section before step 4.)
+
 ## Out of scope
 
 - Attachments on sent mail. Received attachments keep working.
@@ -155,14 +165,255 @@ apply. Members can read; only editors can insert sent rows.
 - [ ] How we'll know it's used: count sent emails per wedding per week. Ask each pilot couple
       whether they replied to a vendor from Together or from their own email, and why.
 
+## Steps 2 and 3: inbox on the new domain, and invites that send themselves (added 2026-11-30)
+
+### Problem
+
+**Invites.** Today, when the couple or a planner invites someone on Team, Together saves the
+invite and then opens the inviter's own email app with the message written out
+(`inviteMailto` in `components/wedding/invite-forms.tsx`). The inviter still has to press send
+there. That breaks in common cases: on a computer with no mail app set up, the link opens
+nothing or a mail app they never use; on a phone it jumps them out of Together mid-task; and
+an invite that's "ready" but never sent looks done on Team ("Waiting to join") when it isn't.
+The getting-started Invite lesson (spec 006) has to tell new couples to "Press send there",
+which is the one step of the lesson Together can't see or help with.
+
+**Inbox domain.** The wedding inbox still lives on Resend's free `resend.app` domain. Mail to
+the new `<slug>@mail.togetherwed.com` addresses reaches our webhook and is dropped, because
+`findInboxAddress` matches one domain. If invites go out from the new address first, an
+invitee who hits Reply ("Is this really you?") would be writing into nothing. So the inbox has
+to accept both domains, and show the new one, before invites send.
+
+No tester has reported the mailto problem yet; this comes from the builder (2026-11-30) and
+from spec 006's lesson, where it's the step that can't be checked.
+
+### User stories
+
+- As **the couple**, I want to type a friend's email, pick what they can do, and tap Invite, so
+  that the invite goes out right away without me switching to my email app.
+- As **the couple**, I want the invite to come from our names at our wedding address, so that
+  the person knows it's really from us and their reply lands where both of us (and our
+  planner) can see it.
+- As **a planner**, I want to invite vendors' contacts, the wedding party, or a missing partner
+  from Together the same way, so that I'm not sending wedding mail from my own work account.
+- As **a planner or the couple**, I want to see when an invite was sent and send it again if
+  it got buried, and still copy the link to text it, so that I can reach people who don't
+  read email.
+- As **a helper** (a parent, a friend, someone in the wedding party), I can't invite people,
+  and I want Team to keep telling me to ask the couple or a planner, so that I'm not confused
+  about why there's no Invite form.
+- As **someone being invited**, I want the email to say who invited me, what I'll be able to
+  do, and give me one link that works, so that I can join in a minute.
+- As **the couple**, I want vendors who still have our old inbox address to keep reaching us,
+  so that switching addresses doesn't lose anything.
+
+### What changes
+
+**Step 2, inbox on both domains.** Incoming mail to `<slug>@mail.togetherwed.com` and to
+`<slug>@<the old resend.app domain>` both land in the wedding's Inbox. The app shows only the
+new address. The old domain stays on for at least three months (section 1).
+
+**Step 3, invites send themselves.** Tapping **Invite** saves the invite (as today) and then
+emails it from the server through Resend, from `"<the couple's names>" <slug@mail.togetherwed.com>`,
+e.g. `"Maya & Jordan" <maya-jordan@mail.togetherwed.com>`, whoever on the team sent it. The
+email says who invited them (the inviter's name, as today's mailto text does). It is plain
+text plus simple HTML, with no images and no tracking. Under "Waiting to join," **Email the
+invite** (the mailto link) becomes **Send again**, and **Copy link** stays as the fallback for
+texting. Wording and layout of the confirmation, errors, and row states are the Designer's
+(`design/004-inbox-sending.md`); the messages quoted below are the meaning to keep.
+
+### Acceptance criteria
+
+Test sends go **only to inboxes the builder owns** (the main session gives QA the list), plus
+Resend's own test addresses for bounces and spam reports (see Resend's docs). Never tap Send
+again on an existing pending invite in the demo or pilot weddings: those addresses may belong
+to strangers.
+
+**Inbox on both domains (step 2)**
+
+- **AC1.** An email sent to `<slug>@mail.togetherwed.com` appears in that wedding's Inbox, with
+  its sender, subject, and message, on the live site.
+- **AC2.** An email sent to the same wedding's old `resend.app` address still appears in that
+  wedding's Inbox.
+- **AC3.** A "+tag" address on either domain (`<slug>+venue@...`) lands in the same wedding's
+  Inbox.
+- **AC4.** Mail to an unknown slug on either domain, or to any other domain, is not saved to any
+  wedding, and the webhook still answers 200 so Resend doesn't retry (unit test).
+- **AC5.** One email addressed to a wedding on both domains (for example To the new address,
+  CC the old one) is saved once, not twice (unit test).
+- **AC6.** The Inbox page shows `<slug>@mail.togetherwed.com`, and its copy button copies that
+  address. The old `resend.app` address appears nowhere in the app.
+
+**Who can send invites (same as who can create invites today)**
+
+- **AC7.** The couple and planners see the Invite form on Team and Send again on pending
+  invites. Helpers see "Want to bring someone in?" and no Invite form, Send again, or Copy
+  link (unchanged from today).
+- **AC8.** The server refuses to save or send an invite from a helper, and refuses a Couple-role
+  invite from a planner when the wedding already has a couple (today's rule); nothing is
+  emailed in either case (`npm run test:db`). Send again is refused for anyone who isn't the
+  couple or a planner on that wedding.
+
+**Sending (success)**
+
+- **AC9.** Entering an email, choosing a role, and tapping Invite saves the invite and sends the
+  email. No email app opens and the page doesn't leave Together. The button shows that it's
+  working and can't be tapped twice while it is.
+- **AC10.** The email that arrives is from the couple's names at the wedding's address (e.g.
+  `"Maya & Jordan" <maya-jordan@mail.togetherwed.com>`), even when a planner sent it. Its
+  message names the inviter, says the role and what that role can do, has a link that opens
+  `/invite/<token>`, asks them to sign up or log in with the address it was sent to, and gives
+  the expiry date. The link is not rewritten (no tracking) and the email has no images.
+- **AC11.** In Gmail, "Show original" on the invite shows SPF, DKIM, and DMARC all PASS, and it
+  is not in spam. (Which Gmail tab it lands in is recorded, not pass/fail; see Open questions.)
+- **AC12.** Following the link in the email, the invitee can join the wedding with that address
+  in the role chosen (the existing accept flow, end to end).
+- **AC13.** When the invitee replies to the invite email, the reply appears in the wedding's
+  Inbox with the invitee as the sender.
+- **AC14.** Couple names with an apostrophe, quotes, an accent, or "&" (e.g. O'Brien, José,
+  `Sam "Sammy"`) show correctly in the From name, and the email still sends (unit test on
+  building the From header, plus one live send).
+- **AC15.** After a successful send the form clears and the inviter sees that the invite was
+  sent to that address (e.g. "Invite sent to <address>."). The invite shows under "Waiting to
+  join" with when it was last sent.
+
+**The copy-link fallback and existing invites**
+
+- **AC16.** Each unexpired invite under "Waiting to join" has **Send again** (sends the same
+  email and updates the sent time) and **Copy link** (copies `/invite/<token>` and shows
+  "Copied"). There is no "Email the invite" or "Write an email" button and no `mailto:` link
+  left in the invite screens.
+- **AC17.** Older invites with no email address ("Anyone with the link") show Copy link and no
+  Send again. Expired invites show neither, and still offer Remove (as today).
+- **AC18.** Releasing this sends nothing by itself: invites that were pending before it shipped
+  are only emailed if someone taps Send again.
+
+**Sending (failure and limits)**
+
+- **AC19.** If the email can't be sent (Resend error, network error, or Resend's own sending
+  limit), the invite is still saved and listed, no sent time is shown for it, and the inviter
+  sees a message meaning: "We saved the invite but couldn't send the email. Try Send again, or
+  copy the link and text it to them."
+- **AC20.** **Daily cap:** a wedding can send 30 emails in any 24 hours (new invites and Send
+  again both count). The 31st is refused on the server, not just in the page; for a new invite
+  the invite is still saved. The message means: "You've sent 30 emails today. You can send
+  more tomorrow. You can still copy the invite link and text it." (`npm run test:db` or a unit
+  test with the cap set low.)
+- **AC21.** An address that isn't a valid email is refused before anything is saved, with a
+  message asking them to check the address (the server checks too, not just the browser).
+- **AC22.** Inviting an address on either wedding inbox domain is refused with a message meaning
+  "That's a wedding inbox address. Enter the person's own email." Nothing is saved or sent.
+- **AC23.** **Bounced:** when Resend reports that an invite email bounced, that invite's row
+  shows "This address didn't accept your email" after a page reload, Send again is gone, and
+  Cancel invite still works. A new invite or Send again to that address in the same wedding is
+  refused with the same message. (Test with Resend's bounce test address.)
+- **AC24.** **Spam report:** when Resend reports a spam complaint on an invite, the wedding's
+  sending is paused: later invites are still saved but not emailed, and the inviter sees a
+  message meaning "Sending is paused for this wedding while we look into a problem. You can
+  still copy the invite link." It stays paused until the builder clears it. (Test with
+  Resend's complaint test address, in the test wedding only.)
+
+**Team screen and the Invite lesson (follow-on from spec 006)**
+
+- **AC25.** Team's invite card no longer says "Your email app opens with the message and link
+  ready to send." The getting-started Invite lesson (`lib/getting-started.ts`, spec 006) no
+  longer says "Your email app opened ... Press send there," or has an "I sent it" button: its
+  second step confirms the invite was sent and mentions Copy link for texting. The lesson
+  still moves on when the confirmation appears and is marked done at the end. If the send
+  fails, the lesson doesn't claim it was sent.
+
+**Phone width**
+
+- **AC26.** At 375 px wide, the Team invite form, the sent confirmation, every error message
+  above, and "Waiting to join" rows (with Send again, Copy link, Cancel invite, the sent time,
+  and the bounced message) fit with no sideways scrolling, long addresses wrap, and buttons
+  are at least 44 px tall. The Inbox's new address fits at 375 px too.
+
+**Checks**
+
+- **AC27.** `./scripts/check.sh` passes, with unit tests for matching both domains (AC3 to AC5),
+  building the From header (AC14), and the bad-address and inbox-address checks (AC21, AC22);
+  `npm run test:db` covers AC8 and AC20.
+
+### Data (needs the builder's OK before writing the migration)
+
+Proposed new table **`email_sends`**, one row per email Together sends (invites now, replies
+later):
+
+- `id` uuid primary key.
+- `wedding_id` uuid, references `weddings (id)` on delete cascade.
+- `invite_id` uuid, references `invites (id)` on delete set null; null for later reply sends.
+- `to_address` text, lowercased.
+- `sent_by` uuid, references the user who sent it (on delete set null).
+- `provider_id` text, unique: Resend's email id, so bounce and spam-report webhooks find the row.
+- `status` text: `'sent'`, `'bounced'` or `'complained'` (default `'sent'`).
+- `created_at` timestamptz.
+
+What it's for: the daily cap counts a wedding's rows from the last 24 hours (AC20); "last sent"
+on an invite is its newest row (AC15, AC16); a bounced row blocks that address for that
+wedding (AC23); a complained row pauses the wedding's sending until the builder changes its
+status in the Supabase dashboard (AC24). **Rules:** the couple and planners of the wedding can
+read its rows; the couple and planners can insert rows with `sent_by` = themselves; nobody
+signed in can update or delete; the bounce/complaint webhook updates `status` with the
+service-role client. No change to `invites`.
+
+If the builder says no: the cap, the "last sent" time, bounces, and the spam pause can't be
+shown or enforced. The fallback would be send-only with Resend's own limits, which fails
+AC15, AC20, AC23 and AC24, so this step would need re-scoping.
+
+### Setup the builder does (not agents)
+
+- Approve the `email_sends` migration above.
+- In Resend, add the bounce and spam-complaint events (`email.bounced`, `email.complained`) to
+  the webhook that already receives mail, and confirm the API key in Vercel can send (not
+  receive-only).
+- Set the inbox domain values in Vercel (production, preview, development) once the Developer
+  names the variable(s).
+- Cancel the pending invite in "Pilot & Smith" to an address at a real provider before this
+  ships (spec 006, "Test data to clean up").
+
+### Out of scope (steps 2 and 3)
+
+- Emailing guests (save-the-dates, RSVP reminders): still its own spec (see Out of scope above).
+- Editing the invite email's text before it sends, or a personal note in it.
+- Inviting several people at once.
+- "Delivered" or "opened" status. We show sent and bounced only; tracking stays off.
+- Automatic reminders or re-sends.
+- Showing sent invites in the Inbox (the Sent tab is step 6).
+- Changing a wedding's address (`email_slug`), or turning off the old `resend.app` domain.
+- Helpers sending invites, and Piper sending invites (Piper never sends).
+- Texting invites from Together (Copy link covers this).
+- The Inbox lesson in spec 006 (its phase 2 can start once step 2 is live).
+
+### Open questions (steps 2 and 3)
+
+- **Approve `email_sends`?** Builder decides. Recommended: yes, as above.
+- **Cap window and sharing:** rolling 24 hours or a calendar day, and is the 30 shared with
+  replies later? Builder decides. Recommended: rolling 24 hours, one shared cap of 30 per
+  wedding for everything it sends.
+- **When the cap or a send failure stops a new invite, keep the saved invite?** Builder
+  decides. Recommended: yes (AC19, AC20), so Copy link still works.
+- **Spam-report pause in this step, cleared by hand in the dashboard?** Builder decides.
+  Recommended: yes; it protects every wedding's mail, and complaints should be rare.
+- **Gmail tab:** must invites land in Primary, or is "not spam" enough? Builder decides.
+  Recommended: not spam is enough for invites; Primary stays the bar for replies (Definition
+  of done above).
+- **Variable names for the domains** (e.g. a list of receiving domains plus the one to show
+  and send from): Developer proposes, builder sets the values in Vercel.
+
 ## Build order
 
-1. Domain and DNS (section 1), checked with a test send from Resend's dashboard. This can ship
-   before any code, along with switching `INBOUND_EMAIL_DOMAIN` to the new subdomain.
-2. Migration and the send route (server only), with the role check, cap and suppression.
-3. Reply box and threading.
-4. Sent tab, New email, bounce and spam-report webhooks.
-5. Piper's "draft a reply" (Piper eval run after).
+1. Domain and DNS (section 1), checked with a test send from Resend's dashboard. Done
+   2026-11-25.
+2. Inbox on both domains, showing the new address (steps 2 and 3 above, AC1 to AC6).
+3. Invites send themselves (steps 2 and 3 above, AC7 to AC27), after the `email_sends` OK.
+4. Migration and the send route for replies (server only), with the role check, cap and
+   suppression.
+5. Reply box and threading.
+6. Sent tab, New email, and the rest of the bounce and spam-report handling.
+7. Piper's "draft a reply" (Piper eval run after).
+
+(Renumbered 2026-11-30: old steps 2 to 5 are now 4 to 7.)
 
 ## Open questions
 
