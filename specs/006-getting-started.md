@@ -25,9 +25,15 @@ locally; couple lessons and phone not checked yet; not on the live site.
   Offered on the walkthrough's last screen ("Take a quick look around") and any time from a
   **Quick tour** button in the header. Not counted in Lessons. Checked locally on desktop: all
   10 steps run and it closes on Done.
+- **Fixed 2026-11-30 (builder: "the More section seems janky, it highlights blank space"):**
+  Chrome gives links inside a closed `<details>` a size even though nothing is drawn, so the
+  tour lit up empty space. It now checks real visibility, **unfolds More (and the phone menu)**
+  to show the actual link with "You'll find it under More in the menu", folds them back
+  afterward, and puts the card beside sidebar items instead of over them. Checked on desktop
+  and at 375 px.
 - **Couple lessons, run by the builder (test account "Pilot", wedding "Pilot & Smith"):** both
   finished (2/2). Invite saved; one to-do, assigned to themselves, left open (the check-off step
-  was skipped). Phone layout not yet checked with the browser pane showing.
+  was skipped). Phone layout checked with the Quick tour at 375 px.
 - **Next (agreed 2026-11-30):** after this ships, invites send themselves from the wedding's
   address (added to spec 004 as an early step). Then the Invite lesson drops its "press send in
   your email app" step.

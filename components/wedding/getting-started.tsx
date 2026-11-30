@@ -85,22 +85,64 @@ function skippedBefore(lesson: Lesson, index: number) {
 const count = (selector: string) => document.querySelectorAll(selector).length;
 const exists = (selector: string) => document.querySelector(selector) !== null;
 
+/**
+ * Whether an element is really drawn. Size alone isn't enough: Chrome gives links inside a
+ * closed <details> a size even though nothing shows (the tour lit up blank space).
+ */
+function isShown(el: HTMLElement) {
+  if (typeof el.checkVisibility === "function")
+    return el.checkVisibility({ contentVisibilityAuto: true });
+  const r = el.getBoundingClientRect();
+  return r.width > 0 && r.height > 0;
+}
+
 /** The first selector that matches something on screen (the sidebar is hidden on phones). */
 function findTarget(step: LessonStep): HTMLElement | null {
   const selectors = Array.isArray(step.target) ? step.target : [step.target];
   for (const s of selectors)
-    for (const el of document.querySelectorAll<HTMLElement>(s)) {
-      const r = el.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) return el;
-    }
+    for (const el of document.querySelectorAll<HTMLElement>(s))
+      if (isShown(el)) return el;
   return null;
 }
 
-/** Where a lit-up menu fallback is, so the card can say so. */
-const WHERE: Record<string, string> = {
-  "nav-more": "It's under More in the menu.",
-  "nav-menu": "It's in the menu, top left.",
+/** What the card says when the tour had to unfold a menu to show something. */
+const WHERE = {
+  more: "You'll find it under More in the menu.",
+  menu: "You'll find it in the menu, top left.",
 };
+
+/**
+ * For a tour step: if its menu item is folded away (under More, or in the phone's menu),
+ * unfolds the menus so the real link shows. Returns the menus it opened, to fold back later,
+ * and which hint to show.
+ */
+function unfoldFor(step: LessonStep): {
+  opened: HTMLDetailsElement[];
+  where: keyof typeof WHERE | null;
+} {
+  const first = Array.isArray(step.target) ? step.target[0] : step.target;
+  for (const el of document.querySelectorAll<HTMLElement>(first)) {
+    if (isShown(el)) return { opened: [], where: null };
+    const closed: HTMLDetailsElement[] = [];
+    for (
+      let d = el.parentElement?.closest("details");
+      d;
+      d = d.parentElement?.closest("details")
+    )
+      if (!d.open) closed.push(d as HTMLDetailsElement);
+    if (closed.length === 0) continue;
+    // Only unfold menus that are themselves on screen (not the hidden sidebar on a phone).
+    const outer =
+      closed[closed.length - 1].querySelector<HTMLElement>(":scope > summary");
+    if (!outer || !isShown(outer)) continue;
+    for (const d of closed) d.open = true;
+    const inPhoneMenu = closed.some((d) =>
+      d.querySelector(':scope > summary[data-tour="nav-menu"]'),
+    );
+    return { opened: closed, where: inPhoneMenu ? "menu" : "more" };
+  }
+  return { opened: [], where: null };
+}
 
 /** Whether a step applies right now (its skipIf / onlyIf conditions). */
 function applies(step: LessonStep) {
@@ -163,7 +205,9 @@ export function GuidedLessons({
   const [shake, setShake] = useState(0);
   const [narrow, setNarrow] = useState(false);
   // The lit-up element's data-tour, when it's a fallback ("More", the phone menu).
-  const [where, setWhere] = useState<string | null>(null);
+  const [where, setWhere] = useState<keyof typeof WHERE | null>(null);
+  // Menus the tour unfolded, folded back when the step changes or the tour ends.
+  const unfolded = useRef<HTMLDetailsElement[]>([]);
   // The step being watched, with the count it started from (for increase / decrease).
   const watching = useRef<{ key: string; baseline: number } | null>(null);
   const scrolledFor = useRef<string | null>(null);
@@ -196,6 +240,9 @@ export function GuidedLessons({
   const go = useCallback(
     (next: Active | null) => {
       writeActive(weddingId, next);
+      for (const d of unfolded.current) d.open = false;
+      unfolded.current = [];
+      setWhere(null);
       watching.current = null;
       setRect(null);
       setActive(next);
@@ -266,6 +313,11 @@ export function GuidedLessons({
       if (watching.current?.key !== key) {
         if (!applies(step)) return advance(active.step + 1);
         watching.current = { key, baseline: baselineFor(step) };
+        if (lesson.kind === "tour") {
+          const { opened, where } = unfoldFor(step);
+          unfolded.current = opened;
+          setWhere(where);
+        }
       }
       if (untilMet(step, watching.current.baseline))
         return advance(active.step + 1);
@@ -276,8 +328,6 @@ export function GuidedLessons({
         lastRect = "none";
         return;
       }
-      const tag = el.dataset.tour ?? null;
-      setWhere(tag && tag in WHERE ? tag : null);
       if (scrolledFor.current !== key) {
         scrolledFor.current = key;
         const style = getComputedStyle(el);
@@ -528,6 +578,14 @@ function Coach({
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const dim = "fixed z-[55] bg-[#24151b]/45";
+  // The card's real height, so it never lands on top of what it points at.
+  const [h, setH] = useState(230);
+  const measure = useCallback((el: HTMLElement | null) => {
+    if (!el) return;
+    const ro = new ResizeObserver(() => setH(el.offsetHeight));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const hole = rect && {
     top: Math.max(0, rect.top - PAD),
     left: Math.max(0, rect.left - PAD),
@@ -546,10 +604,14 @@ function Coach({
     card = { top: vh / 2 - 100, left: vw / 2 - CARD_W / 2, width: CARD_W };
   } else {
     const gap = 16;
-    const h = 230;
     let top: number;
     let left = hole.left;
-    if (hole.bottom + gap + h < vh) top = hole.bottom + gap;
+    const fitsRight = hole.right + gap + CARD_W < vw - 12;
+    // Beside the sidebar, centred on the item; elsewhere below, then above, then beside.
+    if (hole.right < vw * 0.4 && fitsRight) {
+      left = hole.right + gap;
+      top = (hole.top + hole.bottom) / 2 - h / 2;
+    } else if (hole.bottom + gap + h < vh) top = hole.bottom + gap;
     else if (hole.top - gap - h > 0) top = hole.top - gap - h;
     else if (hole.right + gap + CARD_W < vw) {
       left = hole.right + gap;
@@ -615,6 +677,7 @@ function Coach({
       )}
       <section
         key={shake}
+        ref={measure}
         role="dialog"
         aria-live="polite"
         aria-label="Getting started"
