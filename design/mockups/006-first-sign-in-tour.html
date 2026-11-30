@@ -1,0 +1,1553 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>First sign-in tour</title>
+    <!-- Spec 006 (2026-11-30). Static, clickable mockup, not app code. Open in a browser. -->
+    <style>
+      :root {
+        --ink: #35151f;
+        --ink-2: #492734;
+        --muted: #75666c;
+        --muted-2: #8a6f79;
+        --line: #eadfe2;
+        --paper: #fffdfb;
+        --page: #faf7f4;
+        --blush: #fbf3f5;
+        --wine: #6f1d37;
+        --wine-2: #5a1e33;
+        --gold: #b9874a;
+        --green: #3f7a5a;
+        --serif:
+          "Bodoni MT", "Iowan Old Style", "Palatino Linotype", "Book Antiqua",
+          serif;
+        --sans: Arial, "Helvetica Neue", sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #efe7e2;
+        color: var(--ink);
+        font-family: var(--sans);
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+
+      /* ---------- mockup controls (not part of the design) ---------- */
+      .controls {
+        position: sticky;
+        top: 0;
+        z-index: 50;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px 20px;
+        padding: 12px 20px;
+        background: #2b1219;
+        color: #f6ecef;
+        font-size: 13px;
+      }
+      .controls strong {
+        font-weight: 600;
+        margin-right: auto;
+      }
+      .seg {
+        display: inline-flex;
+        background: #43202b;
+        border-radius: 999px;
+        padding: 3px;
+      }
+      .seg button {
+        border: 0;
+        background: transparent;
+        color: #e7d3d9;
+        padding: 6px 12px;
+        border-radius: 999px;
+      }
+      .seg button[aria-pressed="true"] {
+        background: #f6ecef;
+        color: #2b1219;
+        font-weight: 600;
+      }
+      .controls .restart {
+        border: 1px solid #6b3a48;
+        background: transparent;
+        color: #f6ecef;
+        border-radius: 999px;
+        padding: 6px 12px;
+      }
+      .notes {
+        max-width: 1180px;
+        margin: 18px auto 0;
+        padding: 0 16px;
+        font-size: 13px;
+        color: #6a585e;
+        line-height: 1.5;
+      }
+
+      .stage {
+        display: flex;
+        justify-content: center;
+        padding: 18px 16px 48px;
+      }
+
+      /* ---------- app frame (desktop) ---------- */
+      .frame {
+        position: relative;
+        overflow: hidden;
+        background: var(--page);
+        border-radius: 18px;
+        box-shadow: 0 30px 80px -30px rgba(53, 21, 31, 0.45);
+      }
+      .desktop {
+        width: 1180px;
+        height: 760px;
+        display: flex;
+      }
+      .phone {
+        width: 390px;
+        height: 800px;
+        border-radius: 44px;
+        border: 10px solid #1d0f13;
+        display: flex;
+        flex-direction: column;
+      }
+      .hidden {
+        display: none !important;
+      }
+
+      aside.side {
+        width: 240px;
+        flex-shrink: 0;
+        background: var(--paper);
+        border-right: 1px solid var(--line);
+        padding: 26px 18px;
+        display: flex;
+        flex-direction: column;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .brand .mark {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: var(--blush);
+        display: grid;
+        place-items: center;
+        color: var(--wine);
+      }
+      .brand b {
+        font-family: var(--serif);
+        font-size: 18px;
+        display: block;
+      }
+      .brand small {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .side .label {
+        margin: 34px 12px 10px;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        font-weight: 700;
+        color: var(--muted-2);
+        text-transform: uppercase;
+      }
+      nav.menu a {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        font-size: 14px;
+        color: var(--ink-2);
+        text-decoration: none;
+        position: relative;
+      }
+      nav.menu a.on {
+        background: var(--blush);
+        font-weight: 600;
+        color: var(--ink);
+      }
+      nav.menu svg {
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+      }
+      .side .team-note {
+        margin-top: auto;
+        border: 1px solid var(--line);
+        background: var(--blush);
+        border-radius: 16px;
+        padding: 14px;
+        font-size: 13px;
+        color: var(--muted);
+        line-height: 1.4;
+      }
+      .side .team-note b {
+        color: var(--ink);
+        display: block;
+        margin-bottom: 2px;
+      }
+
+      .main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      header.top {
+        height: 72px;
+        border-bottom: 1px solid var(--line);
+        background: var(--paper);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 32px;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .who {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 6px 14px 6px 6px;
+        background: #fff;
+      }
+      .avatar {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #f1dfe4;
+        color: var(--wine);
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        font-size: 13px;
+      }
+      .who b {
+        color: var(--ink);
+        font-size: 13px;
+        display: block;
+      }
+      .who small {
+        font-size: 11px;
+      }
+
+      .content {
+        padding: 30px 40px;
+        overflow: hidden;
+        flex: 1;
+      }
+      .eyebrow {
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        font-weight: 700;
+        color: var(--muted-2);
+        text-transform: uppercase;
+      }
+      h1.page {
+        font-family: var(--serif);
+        font-weight: 400;
+        font-size: 40px;
+        margin: 6px 0 4px;
+      }
+      .content p.lede {
+        color: var(--muted);
+        margin: 0 0 22px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1.3fr 0.7fr;
+        gap: 18px;
+      }
+      .card {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 28px;
+        padding: 22px 24px;
+      }
+      .card h2 {
+        font-family: var(--serif);
+        font-weight: 400;
+        font-size: 22px;
+        margin: 4px 0 10px;
+      }
+      .ghost {
+        height: 12px;
+        border-radius: 6px;
+        background: #f2e9ec;
+        margin: 10px 0;
+      }
+      .ghost.w60 {
+        width: 60%;
+      }
+      .ghost.w40 {
+        width: 40%;
+      }
+      .ghost.w80 {
+        width: 80%;
+      }
+
+      .piper-fab {
+        position: absolute;
+        right: 26px;
+        bottom: 22px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        background: var(--wine-2);
+        color: #fff;
+        border-radius: 999px;
+        padding: 6px 16px 6px 6px;
+        font-size: 14px;
+        font-weight: 600;
+        box-shadow: 0 10px 24px -8px rgba(90, 30, 51, 0.6);
+      }
+      .piper-fab img {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: #f1dfe4;
+      }
+
+      /* ---------- tour layer ---------- */
+      .scrim {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        pointer-events: none;
+      }
+      .scrim.full {
+        background: rgba(43, 18, 25, 0.48);
+        backdrop-filter: blur(2px);
+      }
+      .spot {
+        position: absolute;
+        z-index: 11;
+        border-radius: 16px;
+        pointer-events: none;
+        box-shadow:
+          0 0 0 9999px rgba(43, 18, 25, 0.48),
+          0 0 0 3px #fff,
+          0 0 0 7px rgba(255, 255, 255, 0.35);
+        transition: all 0.35s cubic-bezier(0.3, 0.7, 0.2, 1);
+      }
+      .tour {
+        position: absolute;
+        z-index: 12;
+        width: 420px;
+        background: var(--paper);
+        border-radius: 28px;
+        box-shadow: 0 30px 60px -20px rgba(43, 18, 25, 0.55);
+        transition:
+          top 0.35s cubic-bezier(0.3, 0.7, 0.2, 1),
+          left 0.35s;
+        overflow: hidden;
+      }
+      .tour.center {
+        width: 520px;
+        left: 50% !important;
+        top: 50% !important;
+        transform: translate(-50%, -50%);
+      }
+      .tour .arrow {
+        position: absolute;
+        left: -9px;
+        width: 18px;
+        height: 18px;
+        background: var(--paper);
+        transform: rotate(45deg);
+        border-radius: 3px;
+      }
+      .tour.center .arrow {
+        display: none;
+      }
+      .tour-body {
+        padding: 24px 26px 20px;
+      }
+      .tour .step-of {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .skip {
+        border: 0;
+        background: none;
+        color: var(--muted);
+        font-size: 13px;
+        padding: 0;
+      }
+      .skip:hover {
+        color: var(--ink);
+        text-decoration: underline;
+      }
+      .tour h3 {
+        font-family: var(--serif);
+        font-weight: 400;
+        font-size: 27px;
+        line-height: 1.15;
+        margin: 10px 0 8px;
+      }
+      .tour.center h3 {
+        font-size: 34px;
+      }
+      .tour p.say {
+        margin: 0;
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1.5;
+      }
+      .you {
+        margin-top: 12px;
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        background: var(--blush);
+        border-radius: 14px;
+        padding: 10px 12px;
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--ink-2);
+      }
+      .you svg {
+        width: 16px;
+        height: 16px;
+        flex-shrink: 0;
+        margin-top: 1px;
+        color: var(--wine);
+      }
+      .tour-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 14px 26px 20px;
+      }
+      .dots {
+        display: flex;
+        gap: 5px;
+        flex-wrap: wrap;
+      }
+      .dots i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #e6d6db;
+      }
+      .dots i.on {
+        background: var(--wine);
+        width: 20px;
+        border-radius: 4px;
+      }
+      .dots i.done {
+        background: #c79aa8;
+      }
+      .btns {
+        display: flex;
+        gap: 8px;
+      }
+      .btn {
+        border-radius: 999px;
+        padding: 10px 18px;
+        font-size: 14px;
+        font-weight: 600;
+        border: 0;
+        white-space: nowrap;
+      }
+      .btn.primary {
+        background: var(--wine-2);
+        color: #fff;
+      }
+      .btn.primary:hover {
+        background: #4a1729;
+      }
+      .btn.quiet {
+        background: transparent;
+        border: 1px solid var(--line);
+        color: var(--ink-2);
+      }
+
+      /* preview panel inside the tour card */
+      .preview {
+        background: linear-gradient(180deg, #fbf3f5, #f7eef0);
+        border-bottom: 1px solid var(--line);
+        padding: 18px 22px;
+        min-height: 168px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .pv-card {
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 12px 14px;
+        font-size: 13px;
+        box-shadow: 0 6px 16px -10px rgba(53, 21, 31, 0.25);
+      }
+      .pv-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 7px 0;
+      }
+      .pv-row + .pv-row {
+        border-top: 1px solid #f3eaed;
+      }
+      .box {
+        width: 18px;
+        height: 18px;
+        border-radius: 6px;
+        border: 1.5px solid #c9b3ba;
+        flex-shrink: 0;
+        display: grid;
+        place-items: center;
+      }
+      .box.ticked {
+        background: var(--wine);
+        border-color: var(--wine);
+        color: #fff;
+      }
+      .box.ticked svg {
+        width: 12px;
+        height: 12px;
+      }
+      .pv-row .t {
+        flex: 1;
+      }
+      .pv-row .t.struck {
+        color: #a8979d;
+        text-decoration: line-through;
+      }
+      .chip {
+        font-size: 11px;
+        border-radius: 999px;
+        padding: 3px 9px;
+        background: #f4e8ec;
+        color: var(--wine);
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .chip.me {
+        background: var(--wine);
+        color: #fff;
+      }
+      .chip.green {
+        background: #e5f1ea;
+        color: var(--green);
+      }
+      .chip.gold {
+        background: #f6ecdd;
+        color: #8a6227;
+      }
+      .pills {
+        display: flex;
+        gap: 6px;
+        margin-bottom: 10px;
+      }
+      .pill {
+        font-size: 12px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: #fff;
+        padding: 5px 11px;
+      }
+      .pill.on {
+        background: var(--wine-2);
+        color: #fff;
+        border-color: var(--wine-2);
+      }
+
+      .cal {
+        display: grid;
+        grid-template-columns: repeat(7, 1fr);
+        gap: 4px;
+        font-size: 11px;
+        text-align: center;
+      }
+      .cal b {
+        color: var(--muted-2);
+        font-weight: 600;
+        padding-bottom: 2px;
+      }
+      .cal span {
+        padding: 6px 0 9px;
+        border-radius: 8px;
+        position: relative;
+        background: #fff;
+      }
+      .cal span.today {
+        outline: 1.5px solid var(--wine);
+      }
+      .cal span i {
+        position: absolute;
+        left: 50%;
+        bottom: 3px;
+        transform: translateX(-50%);
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--wine);
+      }
+      .cal span i.g {
+        background: var(--gold);
+      }
+      .legend {
+        display: flex;
+        gap: 14px;
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+      .legend i {
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        margin-right: 5px;
+        background: var(--wine);
+      }
+      .legend i.g {
+        background: var(--gold);
+      }
+
+      .money {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      .money b {
+        font-family: var(--serif);
+        font-size: 26px;
+        font-weight: 400;
+      }
+      .bar {
+        height: 10px;
+        border-radius: 6px;
+        background: #f1e5e9;
+        overflow: hidden;
+        margin: 8px 0 10px;
+        display: flex;
+      }
+      .bar i {
+        background: var(--wine);
+      }
+      .bar i.p {
+        background: #c79aa8;
+      }
+
+      .ideas {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+      }
+      .ideas div {
+        aspect-ratio: 1;
+        border-radius: 10px;
+        position: relative;
+        overflow: hidden;
+      }
+      .ideas div em {
+        position: absolute;
+        right: 4px;
+        bottom: 4px;
+        font-style: normal;
+        font-size: 10px;
+        background: rgba(255, 255, 255, 0.9);
+        border-radius: 999px;
+        padding: 1px 6px;
+      }
+
+      .mail {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+      }
+      .mail .from {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #e9eff0;
+        color: #3d5a60;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        font-size: 12px;
+        flex-shrink: 0;
+      }
+      .addr {
+        margin-top: 10px;
+        font-family: "Courier New", monospace;
+        font-size: 12px;
+        background: #fff;
+        border: 1px dashed #d8c3ca;
+        border-radius: 10px;
+        padding: 7px 10px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .team {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+      }
+      .team .pv-row .avatar {
+        width: 28px;
+        height: 28px;
+        font-size: 12px;
+      }
+
+      .chat {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        font-size: 13px;
+      }
+      .bubble {
+        max-width: 85%;
+        padding: 9px 12px;
+        border-radius: 16px;
+        line-height: 1.4;
+      }
+      .bubble.user {
+        align-self: flex-end;
+        background: var(--wine-2);
+        color: #fff;
+        border-bottom-right-radius: 4px;
+      }
+      .bubble.piper {
+        align-self: flex-start;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-bottom-left-radius: 4px;
+      }
+      .bubble .do {
+        margin-top: 8px;
+        display: inline-block;
+        background: var(--wine-2);
+        color: #fff;
+        border-radius: 999px;
+        padding: 5px 12px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .piper-head {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .piper-head img {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: #f1dfe4;
+      }
+
+      .welcome-art {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: -10px;
+        padding: 26px 0 8px;
+      }
+      .welcome-art .avatar {
+        width: 54px;
+        height: 54px;
+        font-size: 18px;
+        border: 3px solid var(--paper);
+        margin-left: -12px;
+      }
+      .welcome-art .avatar:first-child {
+        margin-left: 0;
+      }
+      .start-list {
+        display: grid;
+        gap: 8px;
+        margin-top: 16px;
+      }
+      .start-list button {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-align: left;
+        background: #fff;
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 12px 14px;
+        font-size: 14px;
+      }
+      .start-list button:hover {
+        border-color: #d6bcc4;
+        background: #fffafb;
+      }
+      .start-list .ic {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: var(--blush);
+        color: var(--wine);
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+      }
+      .start-list .ic svg {
+        width: 18px;
+        height: 18px;
+      }
+      .start-list small {
+        display: block;
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 2px;
+      }
+      .start-list .go {
+        margin-left: auto;
+        color: var(--muted-2);
+      }
+
+      /* ---------- phone ---------- */
+      .ph-top {
+        height: 60px;
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+        flex-shrink: 0;
+      }
+      .ph-top .menu-btn {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        border: 1px solid var(--line);
+        display: grid;
+        place-items: center;
+        background: #fff;
+      }
+      .ph-content {
+        padding: 22px 16px;
+        flex: 1;
+        overflow: hidden;
+      }
+      .ph-content h1.page {
+        font-size: 30px;
+      }
+      .sheet {
+        position: absolute;
+        z-index: 12;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: var(--paper);
+        border-radius: 28px 28px 0 0;
+        box-shadow: 0 -20px 50px -20px rgba(43, 18, 25, 0.5);
+        max-height: 88%;
+        overflow: auto;
+      }
+      .sheet .grab {
+        width: 40px;
+        height: 5px;
+        border-radius: 3px;
+        background: #e3d3d8;
+        margin: 10px auto 0;
+      }
+      .sheet .tour-body {
+        padding: 14px 20px 8px;
+      }
+      .sheet .tour-foot {
+        padding: 12px 20px 22px;
+      }
+      .sheet h3 {
+        font-family: var(--serif);
+        font-weight: 400;
+        font-size: 25px;
+        margin: 8px 0 6px;
+        line-height: 1.15;
+      }
+      .sheet p.say {
+        margin: 0;
+        color: var(--muted);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      .sheet .preview {
+        min-height: 0;
+        padding: 14px 16px;
+        border-radius: 0;
+      }
+      .where {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 8px;
+      }
+      .where svg {
+        width: 14px;
+        height: 14px;
+      }
+      .sheet .btn {
+        padding: 11px 16px;
+      }
+      .sheet .dots i {
+        width: 6px;
+        height: 6px;
+      }
+      .sheet .dots i.on {
+        width: 16px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="controls">
+      <strong>Spec 006 mockup · First sign-in tour</strong>
+      <span>Who's signing in</span>
+      <div class="seg" id="roleSeg">
+        <button data-role="couple" aria-pressed="true">Couple (Maya)</button>
+        <button data-role="planner" aria-pressed="false">
+          Planner (Linda)
+        </button>
+        <button data-role="helper" aria-pressed="false">Helper (Sam)</button>
+      </div>
+      <div class="seg" id="viewSeg">
+        <button data-view="desktop" aria-pressed="true">Desktop</button>
+        <button data-view="phone" aria-pressed="false">Phone</button>
+      </div>
+      <button class="restart" id="restart">Restart tour</button>
+    </div>
+    <p class="notes">
+      Shows once, the first time someone opens a wedding. Each step lights up
+      where the feature lives and shows a small picture of it with this
+      wedding's own words. "Skip the tour" or the last step ends it; "Take the
+      tour again" will live in the account menu. Arrow keys also move through
+      it.
+    </p>
+
+    <div class="stage">
+      <!-- desktop -->
+      <div class="frame desktop" id="desktop">
+        <aside class="side">
+          <div class="brand">
+            <div class="mark" data-icon="heart"></div>
+            <div><b>Together</b><small>Wedding planning</small></div>
+          </div>
+          <p class="label">Plan together</p>
+          <nav class="menu" id="dmenu"></nav>
+          <div class="team-note">
+            <b>Planning is a team effort</b>Share the little jobs and celebrate
+            each thing you finish.
+          </div>
+        </aside>
+        <div class="main">
+          <header class="top">
+            <span>A little progress, shared by everyone.</span>
+            <div class="who">
+              <div class="avatar" data-who-initial>M</div>
+              <div>
+                <b>Maya &amp; Jordan</b
+                ><small>Jun 20, 2027 · <span data-who-name>Maya</span></small>
+              </div>
+            </div>
+          </header>
+          <div class="content">
+            <div class="eyebrow">Wedding plan organizer</div>
+            <h1 class="page">Maya &amp; Jordan</h1>
+            <p class="lede">567 days to go · Sunday, June 20, 2027</p>
+            <div class="grid">
+              <div class="card">
+                <div class="eyebrow">What's next</div>
+                <h2>Nothing due yet</h2>
+                <div class="ghost w80"></div>
+                <div class="ghost w60"></div>
+                <div class="ghost w40"></div>
+              </div>
+              <div class="card" data-spot="mytasks">
+                <div class="eyebrow">My tasks this week</div>
+                <h2>Your jobs</h2>
+                <div class="ghost w80"></div>
+                <div class="ghost w60"></div>
+              </div>
+            </div>
+            <div
+              class="grid"
+              style="margin-top: 18px; grid-template-columns: 1fr 1fr 1fr"
+            >
+              <div class="card">
+                <div class="ghost w40"></div>
+                <div class="ghost w80"></div>
+                <div class="ghost w60"></div>
+              </div>
+              <div class="card">
+                <div class="ghost w60"></div>
+                <div class="ghost w80"></div>
+                <div class="ghost w40"></div>
+              </div>
+              <div class="card">
+                <div class="ghost w80"></div>
+                <div class="ghost w40"></div>
+                <div class="ghost w60"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="piper-fab" data-spot="piper">
+          <img src="../../public/piper/piper-face.png" alt="" />Ask Piper
+        </div>
+        <div class="scrim" id="dscrim"></div>
+        <div class="spot hidden" id="dspot"></div>
+        <div class="tour" id="dtour">
+          <div class="arrow" id="darrow"></div>
+          <div id="dtourInner"></div>
+        </div>
+      </div>
+
+      <!-- phone -->
+      <div class="frame phone hidden" id="phone">
+        <div class="ph-top">
+          <div class="brand">
+            <div class="menu-btn" data-icon="menu"></div>
+            <div>
+              <b style="font-size: 16px">Maya &amp; Jordan</b
+              ><small>Jun 20, 2027</small>
+            </div>
+          </div>
+          <div class="avatar" data-who-initial>M</div>
+        </div>
+        <div class="ph-content">
+          <div class="eyebrow">Wedding plan organizer</div>
+          <h1 class="page">Maya &amp; Jordan</h1>
+          <p class="lede" style="color: var(--muted); font-size: 14px">
+            567 days to go
+          </p>
+          <div class="card" style="padding: 18px">
+            <div class="ghost w80"></div>
+            <div class="ghost w60"></div>
+          </div>
+          <div class="card" style="padding: 18px; margin-top: 12px">
+            <div class="ghost w60"></div>
+            <div class="ghost w40"></div>
+          </div>
+        </div>
+        <div class="scrim full" id="pscrim"></div>
+        <div class="sheet" id="psheet"></div>
+      </div>
+    </div>
+
+    <script>
+      // Lucide-style icons, drawn inline so the mockup works offline.
+      const ICONS = {
+        home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
+        calendar:
+          '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+        tasks:
+          '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m9 12 2 2 4-4"/>',
+        budget:
+          '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+        guests:
+          '<path d="M18 21a8 8 0 0 0-16 0"/><circle cx="10" cy="8" r="5"/><path d="M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"/>',
+        ideas:
+          '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+        heart:
+          '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+        inbox:
+          '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+        registry:
+          '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5"/>',
+        team: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M19 8v6M22 11h-6"/>',
+        menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
+        check: '<path d="M20 6 9 17l-5-5"/>',
+        sparkle:
+          '<path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2z"/>',
+        arrow: '<path d="M5 12h14M12 5l7 7-7 7"/>',
+        user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+        lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+      };
+      const icon = (name) =>
+        `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
+      document
+        .querySelectorAll("[data-icon]")
+        .forEach((el) => (el.innerHTML = icon(el.dataset.icon)));
+
+      const NAV = [
+        ["home", "Home"],
+        ["calendar", "Calendar"],
+        ["tasks", "Tasks"],
+        ["budget", "Budget"],
+        ["guests", "Guests"],
+        ["ideas", "Ideas"],
+        ["inbox", "Inbox"],
+        ["registry", "Registry"],
+        ["team", "Team"],
+      ];
+      document.getElementById("dmenu").innerHTML = NAV.map(
+        ([id, label], i) =>
+          `<a data-nav="${id}" class="${i === 0 ? "on" : ""}">${icon(id)}${label}</a>`,
+      ).join("");
+
+      const PEOPLE = {
+        couple: { name: "Maya", initial: "M", role: "the couple" },
+        planner: { name: "Linda", initial: "L", role: "a planner" },
+        helper: { name: "Sam", initial: "S", role: "a helper" },
+      };
+      const tick = `<span class="box ticked">${icon("check")}</span>`;
+      const box = `<span class="box"></span>`;
+
+      // ---------- previews: small pictures of each feature ----------
+      const PV = {
+        home: () => `
+          <div class="pv-card">
+            <div class="eyebrow" style="font-size:10px">What's next</div>
+            <div style="font-family:var(--serif);font-size:19px;margin:3px 0 8px">4 due in the next 30 days</div>
+            <div class="bar" style="margin:0 0 6px"><i style="width:17%"></i></div>
+            <div style="font-size:12px;color:var(--muted)">7 of 42 to-dos done or booked</div>
+          </div>`,
+        tasks: (r) =>
+          r === "helper"
+            ? `
+          <div class="pills"><span class="pill on">Assigned to me</span><span class="pill">To do</span><span class="pill">Past due</span></div>
+          <div class="pv-card">
+            <div class="pv-row">${box}<span class="t">Plan the bridal shower</span><span class="chip gold">Jan 9</span></div>
+            <div class="pv-row">${box}<span class="t">Collect bridesmaid dress sizes</span><span class="chip gold">Feb 2</span></div>
+            <div style="font-size:11px;color:var(--muted);padding-top:6px">2 tasks with your name on them</div>
+          </div>`
+            : `
+          <div class="pills"><span class="pill">Assigned to me</span><span class="pill on">To do</span><span class="pill">Past due</span></div>
+          <div class="pv-card">
+            <div class="pv-row">${tick}<span class="t struck">Book the venue</span><span class="chip">Done</span></div>
+            <div class="pv-row">${box}<span class="t">Plan the bridal shower</span><span class="chip me">Sam</span></div>
+            <div class="pv-row">${box}<span class="t">Order the wedding cake</span><span class="chip gold">Jan 26</span></div>
+          </div>`,
+        calendar: () => {
+          const days = ["S", "M", "T", "W", "T", "F", "S"]
+            .map((d) => `<b>${d}</b>`)
+            .join("");
+          const marks = { 3: "", 9: "g", 14: "", 18: "", 24: "g" };
+          let cells = "";
+          for (let d = 1; d <= 14; d++) {
+            const m = marks[d + 4];
+            cells += `<span class="${d === 2 ? "today" : ""}">${d}${m !== undefined ? `<i class="${m}"></i>` : ""}</span>`;
+          }
+          return `<div class="pv-card"><div style="font-size:12px;font-weight:600;margin-bottom:6px">December 2026</div>
+            <div class="cal">${days}${cells}</div>
+            <div class="legend"><span><i></i>Tasks and events</span><span><i class="g"></i>Payments due</span></div></div>`;
+        },
+        budget: (r) => `
+          <div class="pv-card">
+            <div class="money"><span style="font-size:12px;color:var(--muted)">Left to spend</span><b>$9,600</b></div>
+            <div class="bar"><i style="width:22%"></i><i class="p" style="width:14%"></i></div>
+            <div class="pv-row"><span class="t">Flowers deposit</span><span class="chip green">Paid $400</span></div>
+            <div class="pv-row"><span class="t">Photographer</span><span class="chip gold">$1,200 due Feb 1</span></div>
+            ${r === "helper" ? `<div style="font-size:11px;color:var(--muted);margin-top:4px">${icon("lock").replace("<svg", '<svg style="width:11px;height:11px;vertical-align:-1px"')} You can see it; the couple and planners change it.</div>` : ""}
+          </div>`,
+        guests: () => `
+          <div class="pv-card">
+            <div class="pv-row"><span class="avatar" style="width:28px;height:28px;font-size:11px">L</span><span class="t"><b>The Lopez family</b><br><small style="color:var(--muted)">4 people · Bride's side</small></span><span class="chip green">3 of 4 replied</span></div>
+            <div class="pv-row"><span class="avatar" style="width:28px;height:28px;font-size:11px">K</span><span class="t"><b>Kim &amp; Dana Park</b><br><small style="color:var(--muted)">2 people · Friends</small></span><span class="chip">Invited</span></div>
+          </div>`,
+        ideas: () => `
+          <div class="ideas">
+            <div style="background:linear-gradient(135deg,#e9c9cf,#c58b98)"><em>♥ 3</em></div>
+            <div style="background:linear-gradient(135deg,#dfe6d8,#9fb393)"></div>
+            <div style="background:linear-gradient(135deg,#f3e4cf,#d8b07c)"><em>💬 2</em></div>
+            <div style="background:linear-gradient(135deg,#e6e0ef,#a99bc4)"></div>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-top:8px">Board: <b style="color:var(--ink)">Flowers &amp; colors</b> · 12 ideas</div>`,
+        inbox: () => `
+          <div class="pv-card">
+            <div class="mail"><span class="from">BV</span><div style="flex:1"><b>Bloom &amp; Vine Florals</b> <span style="color:var(--muted);font-size:11px">· 2h</span><br>Quote for your centerpieces<br><span class="chip" style="margin-top:6px;display:inline-block">Linked to “Book the florist”</span></div></div>
+          </div>
+          <div class="addr"><span>maya-jordan@mail.togetherwed.com</span><span class="chip">Copy</span></div>`,
+        registry: () => `
+          <div class="pv-card">
+            <div class="pv-row"><span class="t"><b>Crate &amp; Barrel</b></span><span class="chip">Open</span></div>
+            <div class="pv-row"><span class="t"><b>Honeymoon fund</b></span><span class="chip">Open</span></div>
+          </div>`,
+        team: (r) => `
+          <div class="pv-card team">
+            <div class="pv-row"><span class="avatar">M</span><span class="t">Maya &amp; Jordan</span><span class="chip me">Couple</span></div>
+            <div class="pv-row"><span class="avatar">L</span><span class="t">Linda (Maya's mom)</span><span class="chip">Planner</span></div>
+            <div class="pv-row"><span class="avatar">S</span><span class="t">Sam (maid of honor)</span><span class="chip gold">Helper</span></div>
+          </div>
+          ${r !== "helper" ? `<div style="margin-top:10px"><span class="btn primary" style="display:inline-block;padding:7px 14px;font-size:12px">Invite someone</span></div>` : ""}`,
+        piper: (r) => `
+          <div class="piper-head"><img src="../../public/piper/piper-face.png" alt="">Piper, your planning helper</div>
+          <div class="chat" style="margin-top:8px">${
+            r === "helper"
+              ? `<div class="bubble user">What do I need to do this month?</div>
+            <div class="bubble piper">Two things: plan the bridal shower by Jan 9, and collect the bridesmaids' dress sizes by Feb 2. Done with the shower plans? I can check it off.<br><span class="do">Yes, do it</span></div>`
+              : `<div class="bubble user">Can we move the cake tasting to the 14th?</div>
+            <div class="bubble piper">Sure. I'll move “Cake tasting” from Dec 9 to Dec 14 at 2:00 PM.<br><span class="do">Yes, do it</span></div>`
+          }</div>`,
+      };
+
+      // ---------- steps ----------
+      // say: what to tell each role. you: a role-specific note (optional).
+      const STEPS = [
+        {
+          id: "welcome",
+          center: true,
+          title: (r) => `Welcome, ${PEOPLE[r].name}.`,
+          say: (r) =>
+            r === "helper"
+              ? "Maya and Jordan asked you to help with their wedding. Here's a quick look around, so you know where everything is. It takes about a minute."
+              : r === "planner"
+                ? "You're helping plan Maya and Jordan's wedding. Here's a quick look at everything in one place. It takes about a minute."
+                : "Everything for your wedding lives here, and everyone helping you sees the same plan. Here's a quick look around. It takes about a minute.",
+        },
+        {
+          id: "home",
+          nav: "home",
+          title: () => "Home: what needs you now",
+          say: () =>
+            "Start here each time. It shows what's due soon, who's doing what, and what changed since you last looked.",
+          you: (r) =>
+            r === "helper"
+              ? "Your own jobs are in “My tasks” on this page."
+              : null,
+        },
+        {
+          id: "tasks",
+          nav: "tasks",
+          title: (r) =>
+            r === "helper"
+              ? "Tasks: what's been asked of you"
+              : "Tasks: your shared checklist",
+          say: (r) =>
+            r === "helper"
+              ? "Everything on the wedding's to-do list is here. Tap “Assigned to me” to see just yours, with your name on them."
+              : "Pick from suggestions or add your own, give each one to someone, and check them off together.",
+          you: (r) =>
+            r === "helper"
+              ? "You can check off your own tasks. The rest you can see and comment on."
+              : "Each task can have a date, a cost, and a person. Everyone sees the same list.",
+        },
+        {
+          id: "calendar",
+          nav: "calendar",
+          title: () => "Calendar: every date in one place",
+          say: () =>
+            "Tastings, fittings, payment due dates, and to-dos, all on one calendar. “Coming up” lists the next few in full.",
+        },
+        {
+          id: "budget",
+          nav: "budget",
+          title: () => "Budget: what you've spent and what's left",
+          say: (r) =>
+            r === "helper"
+              ? "See where the money's going, so you know before you book or buy something."
+              : "Set a total, add costs as you book, and mark what's paid. Payment dates show up on the calendar.",
+          roles: ["couple", "planner", "helper"],
+        },
+        {
+          id: "guests",
+          nav: "guests",
+          title: () => "Guests: households and RSVPs",
+          say: (r) =>
+            r === "helper"
+              ? "The guest list, by household, with who has replied. Handy when someone asks you “Is Aunt Rosa coming?”"
+              : "Add a whole family at once, or import a spreadsheet. Guests reply online and you see “3 of 4 replied” right here.",
+        },
+        {
+          id: "ideas",
+          nav: "ideas",
+          title: () => "Ideas: save what you love",
+          say: () =>
+            "Collect photos and links on boards, and react or comment on each other's finds.",
+          you: (r) =>
+            r === "helper"
+              ? "Anyone can add ideas. A good place to start."
+              : null,
+        },
+        {
+          id: "inbox",
+          nav: "inbox",
+          title: () => "Inbox: vendor emails, shared",
+          say: () =>
+            "Your wedding has its own email address. Forward a vendor's email to it, or give vendors the address, and everyone can see it next to the task it's about.",
+          roles: ["couple", "planner"],
+        },
+        {
+          id: "team",
+          nav: "team",
+          title: (r) =>
+            r === "helper"
+              ? "Team: who's helping"
+              : "Team: bring in your people",
+          say: (r) =>
+            r === "helper"
+              ? "See who else is helping and what each person can do."
+              : "Invite a parent, a friend, a planner, or the wedding party. Each person gets their own sign-in and a role that fits.",
+        },
+        {
+          id: "piper",
+          spot: "piper",
+          title: () => "Piper: ask anything",
+          say: (r) =>
+            r === "helper"
+              ? "Ask about the plan in plain words: what's due, what's booked, how much is left. Piper only changes things when you tap “Yes, do it.”"
+              : "Ask about the plan in plain words. When Piper suggests a change, nothing happens until you tap “Yes, do it.”",
+        },
+        {
+          id: "start",
+          center: true,
+          title: () => "Where would you like to start?",
+          say: () => "",
+        },
+      ];
+
+      const START = {
+        couple: [
+          [
+            "tasks",
+            "Pick your to-dos",
+            "Choose from suggestions for your date",
+          ],
+          [
+            "guests",
+            "Start your guest list",
+            "Add a family or import a spreadsheet",
+          ],
+          [
+            "team",
+            "Invite the people helping you",
+            "A parent, a friend, a planner",
+          ],
+        ],
+        planner: [
+          ["tasks", "See the checklist", "What's done and what's next"],
+          [
+            "budget",
+            "Look over the budget",
+            "Costs, payments, and what's left",
+          ],
+          ["calendar", "Check what's coming up", "The next few dates"],
+        ],
+        helper: [
+          [
+            "tasks",
+            "See what's been asked of you",
+            "Your tasks, with your name on them",
+          ],
+          ["calendar", "Check what's coming up", "The next few dates"],
+          ["ideas", "Add an idea or a photo", "Start a board or add to one"],
+        ],
+      };
+
+      let role = "couple";
+      let view = "desktop";
+      let i = 0;
+      const steps = () =>
+        STEPS.filter((s) => !s.roles || s.roles.includes(role));
+
+      function dots(list) {
+        return `<div class="dots">${list
+          .map(
+            (_, n) => `<i class="${n === i ? "on" : n < i ? "done" : ""}"></i>`,
+          )
+          .join("")}</div>`;
+      }
+
+      function cardHtml(s, list, phone) {
+        const last = i === list.length - 1;
+        const first = i === 0;
+        const label = s.center
+          ? first
+            ? "Quick tour"
+            : "You're all set"
+          : `${i} of ${list.length - 2}`;
+        const you = s.you && s.you(role);
+        let middle = "";
+        if (s.id === "welcome") {
+          middle = `<div class="welcome-art">
+              <div class="avatar">M</div><div class="avatar" style="background:#efe3d3;color:#8a6227">J</div>
+              <div class="avatar" style="background:#e3ebe6;color:var(--green)">L</div><div class="avatar" style="background:#e6e0ef;color:#5b4a85">S</div>
+            </div>`;
+        }
+        const preview =
+          !s.center && PV[s.id]
+            ? `<div class="preview">${PV[s.id](role)}</div>`
+            : "";
+        const startList =
+          s.id === "start"
+            ? `<div class="start-list">${START[role]
+                .map(
+                  ([nav, t, sub]) =>
+                    `<button data-go="${nav}"><span class="ic">${icon(nav)}</span><span>${t}<small>${sub}</small></span><span class="go">${icon("arrow").replace("<svg", '<svg width="16" height="16"')}</span></button>`,
+                )
+                .join("")}</div>
+              <p class="say" style="margin-top:14px;font-size:13px">You can take this tour again any time from your name in the top corner.</p>`
+            : "";
+        const where =
+          phone && s.nav
+            ? `<div class="where">${icon("menu")} Find it in the menu, top left</div>`
+            : "";
+        return `
+          ${phone ? '<div class="grab"></div>' : ""}
+          ${middle}${preview}
+          <div class="tour-body">
+            <div class="step-of"><span class="eyebrow">${label}</span>${last ? "" : `<button class="skip" data-act="skip">Skip the tour</button>`}</div>
+            <h3>${s.title(role)}</h3>
+            ${s.say(role) ? `<p class="say">${s.say(role)}</p>` : ""}
+            ${you ? `<div class="you">${icon("user")}<span>${you}</span></div>` : ""}
+            ${where}${startList}
+          </div>
+          <div class="tour-foot">
+            ${dots(list)}
+            <div class="btns">
+              ${!first && !last ? `<button class="btn quiet" data-act="back">Back</button>` : ""}
+              ${first ? `<button class="btn primary" data-act="next">Show me around</button>` : last ? `<button class="btn quiet" data-act="skip">Just take me home</button>` : `<button class="btn primary" data-act="next">${i === list.length - 2 ? "Finish" : "Next"}</button>`}
+            </div>
+          </div>`;
+      }
+
+      function render() {
+        const list = steps();
+        if (i >= list.length) i = list.length - 1;
+        const s = list[i];
+        const p = PEOPLE[role];
+        document
+          .querySelectorAll("[data-who-initial]")
+          .forEach((el) => (el.textContent = p.initial));
+        document
+          .querySelectorAll("[data-who-name]")
+          .forEach((el) => (el.textContent = p.name));
+
+        // desktop
+        const frame = document.getElementById("desktop");
+        const spot = document.getElementById("dspot");
+        const tour = document.getElementById("dtour");
+        const scrim = document.getElementById("dscrim");
+        document.getElementById("dtourInner").innerHTML = cardHtml(
+          s,
+          list,
+          false,
+        );
+        document
+          .querySelectorAll("#dmenu a")
+          .forEach((a) =>
+            a.classList.toggle("on", a.dataset.nav === (s.nav || "home")),
+          );
+        const target = s.nav
+          ? frame.querySelector(`[data-nav="${s.nav}"]`)
+          : s.spot
+            ? frame.querySelector(`[data-spot="${s.spot}"]`)
+            : null;
+        tour.classList.toggle("center", !!s.center);
+        scrim.classList.toggle("full", !!s.center);
+        if (target) {
+          const fr = frame.getBoundingClientRect();
+          const r = target.getBoundingClientRect();
+          const pad = 6;
+          spot.classList.remove("hidden");
+          Object.assign(spot.style, {
+            left: r.left - fr.left - pad + "px",
+            top: r.top - fr.top - pad + "px",
+            width: r.width + pad * 2 + "px",
+            height: r.height + pad * 2 + "px",
+            borderRadius: s.spot === "piper" ? "999px" : "16px",
+          });
+          const th = tour.offsetHeight;
+          const arrow = document.getElementById("darrow");
+          if (s.spot === "piper") {
+            tour.style.left = r.left - fr.left - 420 + r.width + "px";
+            tour.style.top = r.top - fr.top - th - 22 + "px";
+            Object.assign(arrow.style, {
+              left: "auto",
+              right: "60px",
+              top: "auto",
+              bottom: "-9px",
+            });
+          } else {
+            const top = Math.max(
+              16,
+              Math.min(r.top - fr.top - 40, fr.height - th - 16),
+            );
+            tour.style.left = r.right - fr.left + 22 + "px";
+            tour.style.top = top + "px";
+            Object.assign(arrow.style, {
+              left: "-9px",
+              right: "auto",
+              bottom: "auto",
+              top: r.top - fr.top - top + r.height / 2 - 9 + "px",
+            });
+          }
+        } else {
+          spot.classList.add("hidden");
+        }
+
+        // phone
+        document.getElementById("psheet").innerHTML = cardHtml(s, list, true);
+      }
+
+      function act(a, go) {
+        const list = steps();
+        if (a === "next") i = Math.min(i + 1, list.length - 1);
+        if (a === "back") i = Math.max(i - 1, 0);
+        if (a === "skip") i = list.length - 1;
+        if (go)
+          alert(
+            `In the app this opens ${go === "tasks" && role === "helper" ? "Tasks → Assigned to me" : go}, and the tour is done.`,
+          );
+        render();
+      }
+
+      document.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-act],[data-go]");
+        if (b) act(b.dataset.act, b.dataset.go);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight") act("next");
+        if (e.key === "ArrowLeft") act("back");
+      });
+      document.getElementById("roleSeg").addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        role = b.dataset.role;
+        document
+          .querySelectorAll("#roleSeg button")
+          .forEach((x) => x.setAttribute("aria-pressed", x === b));
+        i = 0;
+        render();
+      });
+      document.getElementById("viewSeg").addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        view = b.dataset.view;
+        document
+          .querySelectorAll("#viewSeg button")
+          .forEach((x) => x.setAttribute("aria-pressed", x === b));
+        document
+          .getElementById("desktop")
+          .classList.toggle("hidden", view !== "desktop");
+        document
+          .getElementById("phone")
+          .classList.toggle("hidden", view !== "phone");
+        render();
+      });
+      document.getElementById("restart").addEventListener("click", () => {
+        i = 0;
+        render();
+      });
+      window.addEventListener("resize", render);
+      render();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,107 @@
+# Spec 006: Guided first steps
+
+**Status:** Draft
+**Date:** 2026-11-30
+**Decision:** `decisions/003-guided-lessons-for-first-sign-in.md`
+**Mockup:** `design/mockups/006-guided-lessons.html` (open from a local server, for example
+`python3 -m http.server` in the repo root, so Piper's picture loads)
+
+## Problem
+
+Sprint 6's pilot puts 2 new couples and their helpers into Together with nobody sitting next to
+them. After setup or an invite, everyone lands on Home with nothing saying what to do first.
+
+- **Helpers can't find their own tasks** (severity 3, 3 of 3 remote sessions: 005, 006, 007).
+  Each went to Tasks and scanned the whole list for their name. Nobody found Home's "My tasks"
+  card or the "Assigned to me" filter.
+- **A couple stalled adding a family** (001: "wait, how do I add a family?").
+- A couple who skips the to-do picker has an empty checklist and nothing prompting them back.
+
+If pilot couples don't get through the first few minutes, they won't come back, and the
+sprint goal fails for a reason the usage report can't explain.
+
+## What we're making
+
+Short lessons that take you onto a real page, light up one control, and wait while you use it.
+What you do is real: your own checklist, a real invite.
+
+### First sign-in
+
+The first time someone opens a wedding, a welcome card lists their lessons with how long each
+takes. "Let's start" begins the first; "I'll look around first" closes it. Either way, any
+lesson not done stays in a **Getting started** card at the top of Home, with Start buttons.
+The card has "Hide for now," and disappears once every lesson is done.
+
+### Lessons for the couple and planners
+
+Order changed from the mockup: **invite first**, because a to-do can be given to someone who's
+been invited but hasn't joined (pending assignee), and a new couple is usually alone.
+
+1. **Invite someone helping you** (Team): Invite someone → their email (typed by them, never
+   filled in) → pick a role (one-line explanation each) → Send.
+2. **Start your checklist** (Tasks): if the checklist is empty, Browse suggestions → pick a few
+   → Add. Then give one to someone (the person just invited is in the list) → check one off.
+   If they already picked to-dos at setup, it starts at "give one to someone."
+3. **Set up your wedding inbox** (Inbox): copy the address → forward a vendor email → open it →
+   link it to a to-do. **Phase 2:** ships after spec 004 step 2 moves the inbox to
+   `mail.togetherwed.com`, so we don't teach an address that's about to change.
+
+### Lessons for helpers
+
+1. **Find what's yours** (Tasks): tap "Assigned to me" → check one off → leave a note on one.
+   If nothing is assigned to them yet, the lesson says so and shows where their tasks will be,
+   then ends.
+2. **Ask Piper** (Home): open Piper → tap a suggested question ("What do I need to do this
+   month?") → if Piper offers a change, tap "Yes, do it." If it doesn't, the lesson ends after
+   the answer.
+
+### How each step behaves
+
+- The page dims except the lit-up control; the coach card sits beside it, never on top of what
+  it points at. Clicking elsewhere gives the card a small shake.
+- The step moves on when the thing actually happens (the invite is sent, the to-do is checked),
+  not on the click alone, so a failed save doesn't skip ahead.
+- Every step has "Do it for me" (or "I'll do it later" for steps outside Together, like
+  forwarding an email) and "Stop." Stopping returns to Home with the lesson still unfinished.
+- After each lesson: "Nice work," what they did, and "Keep going" to the next lesson.
+- **Phones (375 px):** the coach card becomes a sheet at the bottom of the screen; the lit-up
+  control scrolls into view above it.
+- Copy follows the voice note: plain, warm, short.
+
+### What's stored
+
+A new table, `getting_started` (migration needs the builder's OK): one row per person per
+wedding with `welcomed_at`, `hidden_at`, and `done` (the lessons finished). Row level security:
+each person reads and writes only their own row. Lesson state while in progress lives in the
+browser only.
+
+## Out of scope
+
+- The feature tour and the checklist-only card (decision 003).
+- Lessons for Guests, Budget, Calendar, Ideas, Registry. Add one if the pilot shows people stuck
+  there; Guests ("add a family") is the likeliest next.
+- Changing the setup form or the to-do picker themselves.
+- Emails nudging people to finish (Sprint 6's email notifications item).
+- A practice or demo copy of the wedding. Everything happens in their real wedding.
+
+## Definition of done
+
+- [ ] A new couple (test account) sees the welcome card, finishes Invite and Checklist, and the
+      invite and to-dos are really there afterward; the to-do they gave out shows the invited
+      person.
+- [ ] A new helper (test invite) finishes "Find what's yours": "Assigned to me" shows their
+      tasks, the checked one is done for the couple too, and the note is on the task.
+- [ ] Stopping mid-lesson, then reloading, shows the lesson unstarted in Getting started on Home.
+- [ ] The welcome card shows once per person per wedding; "Hide for now" sticks across devices.
+- [ ] Works at 375 px and on desktop; no step's card covers its own target.
+- [ ] Live before the first pilot couple signs up.
+- [ ] How we'll know it's used: `npm run usage` gets a "Lessons" column (done of total) from
+      `getting_started`, so each pilot person shows how far they got.
+- [ ] Phase 2: the inbox lesson, after spec 004 step 2.
+
+## Open questions
+
+- Should "Do it for me" on the invite step exist at all? It can't invite a real person. Draft
+  answer: on that step it's "I'll do it later" instead.
+- Is "Keep going" right, or should the next lesson start on its own? The builder can decide
+  after trying the build.
