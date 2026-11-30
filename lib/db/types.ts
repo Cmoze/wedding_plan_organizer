@@ -207,6 +207,54 @@ export type Database = {
           },
         ];
       };
+      email_sends: {
+        Row: {
+          created_at: string;
+          id: string;
+          invite_id: string | null;
+          provider_id: string | null;
+          sent_by: string | null;
+          status: string;
+          to_address: string;
+          wedding_id: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: string;
+          invite_id?: string | null;
+          provider_id?: string | null;
+          sent_by?: string | null;
+          status?: string;
+          to_address: string;
+          wedding_id: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: string;
+          invite_id?: string | null;
+          provider_id?: string | null;
+          sent_by?: string | null;
+          status?: string;
+          to_address?: string;
+          wedding_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "email_sends_invite_id_fkey";
+            columns: ["invite_id"];
+            isOneToOne: false;
+            referencedRelation: "invites";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "email_sends_wedding_id_fkey";
+            columns: ["wedding_id"];
+            isOneToOne: false;
+            referencedRelation: "weddings";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       emails: {
         Row: {
           attachments: Json;
@@ -220,6 +268,7 @@ export type Database = {
           linked_budget_item_id: string | null;
           linked_task_id: string | null;
           linked_vendor_id: string | null;
+          message_id: string | null;
           provider_message_id: string | null;
           received_at: string;
           subject: string;
@@ -239,6 +288,7 @@ export type Database = {
           linked_budget_item_id?: string | null;
           linked_task_id?: string | null;
           linked_vendor_id?: string | null;
+          message_id?: string | null;
           provider_message_id?: string | null;
           received_at?: string;
           subject?: string;
@@ -258,6 +308,7 @@ export type Database = {
           linked_budget_item_id?: string | null;
           linked_task_id?: string | null;
           linked_vendor_id?: string | null;
+          message_id?: string | null;
           provider_message_id?: string | null;
           received_at?: string;
           subject?: string;
