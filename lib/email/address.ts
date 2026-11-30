@@ -10,18 +10,23 @@ export function parseAddress(value: string): {
 }
 
 /**
- * Finds the wedding inbox among the recipients: the first `<slug>@<inboundDomain>` address.
- * Returns the slug and the full address, or null if no recipient is on our domain.
+ * Finds the wedding inbox among the recipients: the first `<slug>@<domain>` address on any of
+ * the inbound domains. Returns the slug and the full address, or null if no recipient is on one
+ * of our domains. A message sent to the same wedding on two domains still gives one match.
  */
 export function findInboxAddress(
   recipients: string[],
-  inboundDomain: string,
+  inboundDomains: string | string[],
 ): { slug: string; address: string } | null {
-  const domain = inboundDomain.trim().toLowerCase();
+  const domains = new Set(
+    (Array.isArray(inboundDomains) ? inboundDomains : [inboundDomains])
+      .map((d) => d.trim().toLowerCase())
+      .filter(Boolean),
+  );
   for (const recipient of recipients) {
     const { address } = parseAddress(recipient);
     const at = address.lastIndexOf("@");
-    if (at <= 0 || address.slice(at + 1) !== domain) continue;
+    if (at <= 0 || !domains.has(address.slice(at + 1))) continue;
     // Drop "+tag" so smith-jones+venue@... still reaches smith-jones.
     const slug = address.slice(0, at).split("+")[0];
     if (slug) return { slug, address };
