@@ -3,7 +3,7 @@
 //   npm run db:seed -- --reset && npm run test:db
 
 import { createClient } from "@supabase/supabase-js";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   deleteBudgetItem,
   getBudgetItems,
@@ -16,6 +16,13 @@ import {
 } from "@/lib/db/checklist-suggestions";
 import { addComment, deleteComment } from "@/lib/db/comments";
 import { getEmails } from "@/lib/db/emails";
+import {
+  getLatestInviteSends,
+  isAddressBounced,
+  recordSend,
+  setSendStatus,
+} from "@/lib/db/email-sends";
+import { sendInviteEmail, type EmailSender } from "@/lib/email/send-invite";
 import { addGuest, getGuestList, removeGuest } from "@/lib/db/guests";
 import {
   IDEA_PHOTOS_BUCKET,
@@ -413,6 +420,207 @@ describe.skipIf(!process.env.RUN_DB_TESTS)(
         await expect(
           updateMember(planner, helperMember.id, { role: "planner" }),
         ).rejects.toThrow();
+      });
+    });
+
+    describe("invite emails (spec 004, steps 2 and 3)", () => {
+      // Never reaches Resend: every send here goes to this fake sender. The email_sends rows
+      // the tests make are removed afterwards with the admin client (members can't delete),
+      // so the demo wedding isn't left capped or paused.
+      const sender = vi.fn<EmailSender>(async () => ({
+        id: `test-${crypto.randomUUID()}`,
+      }));
+      const deps = () => ({
+        sender,
+        origin: "http://localhost:3001",
+        domains: {
+          primary: "mail.togetherwed.com",
+          all: ["mail.togetherwed.com"],
+        },
+      });
+      const ADDRESS = "invite-email-test@example.com";
+      const inviteIds: string[] = [];
+
+      async function newInvite(by: Db) {
+        const invite = await createInvite(by, weddingId, "helper", {
+          email: ADDRESS,
+        });
+        inviteIds.push(invite.id);
+        return invite;
+      }
+
+      async function cleanUp() {
+        await admin
+          .from("email_sends")
+          .delete()
+          .eq("wedding_id", weddingId)
+          .like("provider_id", "test-%");
+        if (inviteIds.length)
+          await admin.from("invites").delete().in("id", inviteIds.splice(0));
+        sender.mockClear();
+      }
+
+      afterAll(cleanUp);
+
+      it("sends as the couple or a planner, and records who sent it", async () => {
+        const invite = await newInvite(couple);
+        expect((await sendInviteEmail(couple, invite.id, deps())).ok).toBe(
+          true,
+        );
+        expect((await sendInviteEmail(planner, invite.id, deps())).ok).toBe(
+          true,
+        );
+        expect(sender).toHaveBeenCalledTimes(2);
+        expect(sender.mock.calls[0][0].from).toMatch(
+          /^".+" <[a-z0-9-]+@mail\.togetherwed\.com>$/,
+        );
+        expect(
+          (await getLatestInviteSends(couple, weddingId)).get(invite.id)
+            ?.status,
+        ).toBe("sent");
+        const plannerId = (await getMyMembership(planner, weddingId))!.user_id;
+        const { data } = await admin
+          .from("email_sends")
+          .select("sent_by")
+          .eq("invite_id", invite.id);
+        expect(data!.map((r) => r.sent_by)).toContain(plannerId);
+        await cleanUp();
+      });
+
+      it("refuses a helper and an outsider, and emails nothing (AC8)", async () => {
+        const invite = await newInvite(couple);
+        expect(await sendInviteEmail(helper, invite.id, deps())).toEqual({
+          ok: false,
+          reason: "notAllowed",
+        });
+        expect(await sendInviteEmail(outsider, invite.id, deps())).toEqual({
+          ok: false,
+          reason: "notAllowed",
+        });
+        await expect(
+          createInvite(helper, weddingId, "helper", { email: ADDRESS }),
+        ).rejects.toThrow();
+        // A planner can't make a Couple invite while the wedding has a couple.
+        await expect(
+          createInvite(planner, weddingId, "couple", { email: ADDRESS }),
+        ).rejects.toThrow();
+        expect(sender).not.toHaveBeenCalled();
+        await cleanUp();
+      });
+
+      it("only the couple and planners read sends, and nobody signed in changes them", async () => {
+        const invite = await newInvite(couple);
+        await sendInviteEmail(couple, invite.id, deps());
+        expect((await getLatestInviteSends(couple, weddingId)).size).toBe(1);
+        expect((await getLatestInviteSends(planner, weddingId)).size).toBe(1);
+        expect((await getLatestInviteSends(helper, weddingId)).size).toBe(0);
+        expect((await getLatestInviteSends(outsider, weddingId)).size).toBe(0);
+
+        const { data: row } = await admin
+          .from("email_sends")
+          .select("id")
+          .eq("invite_id", invite.id)
+          .single();
+        await couple
+          .from("email_sends")
+          .update({ status: "complained" })
+          .eq("id", row!.id);
+        await couple.from("email_sends").delete().eq("id", row!.id);
+        const { data: after } = await admin
+          .from("email_sends")
+          .select("status")
+          .eq("id", row!.id)
+          .single();
+        expect(after?.status).toBe("sent");
+        await cleanUp();
+      });
+
+      it("refuses inserts that aren't the member's own 'sent' row for this wedding", async () => {
+        const coupleId = (await getMyMembership(couple, weddingId))!.user_id;
+        const plannerId = (await getMyMembership(planner, weddingId))!.user_id;
+        const helperId = (await getMyMembership(helper, weddingId))!.user_id;
+        const row = () => ({
+          wedding_id: weddingId,
+          invite_id: null,
+          to_address: ADDRESS,
+          provider_id: `test-${crypto.randomUUID()}`,
+        });
+        await expect(
+          recordSend(couple, { ...row(), sent_by: plannerId }),
+        ).rejects.toThrow();
+        await expect(
+          recordSend(helper, { ...row(), sent_by: helperId }),
+        ).rejects.toThrow();
+        const { error: complained } = await couple
+          .from("email_sends")
+          .insert({ ...row(), sent_by: coupleId, status: "complained" });
+        expect(complained).not.toBeNull();
+        await expect(
+          recordSend(couple, {
+            ...row(),
+            sent_by: coupleId,
+            invite_id: crypto.randomUUID(),
+          }),
+        ).rejects.toThrow();
+        await cleanUp();
+      });
+
+      it("stops the 31st email in 24 hours and keeps the invite (AC20)", async () => {
+        const coupleId = (await getMyMembership(couple, weddingId))!.user_id;
+        const { error } = await admin.from("email_sends").insert(
+          Array.from({ length: 30 }, () => ({
+            wedding_id: weddingId,
+            to_address: "cap-test@example.com",
+            sent_by: coupleId,
+            provider_id: `test-${crypto.randomUUID()}`,
+          })),
+        );
+        expect(error).toBeNull();
+        const invite = await newInvite(couple);
+        expect(await sendInviteEmail(couple, invite.id, deps())).toEqual({
+          ok: false,
+          reason: "cap",
+        });
+        expect(sender).not.toHaveBeenCalled();
+        expect(
+          (await listInvites(couple, weddingId)).some(
+            (i) => i.id === invite.id,
+          ),
+        ).toBe(true);
+        await cleanUp();
+      });
+
+      it("blocks a bounced address in this wedding, any case (AC23)", async () => {
+        const invite = await newInvite(couple);
+        await sendInviteEmail(couple, invite.id, deps());
+        const { id: providerId } = await sender.mock.results[0].value;
+        expect(await setSendStatus(admin, providerId, "bounced")).toBe(true);
+        expect(
+          await isAddressBounced(couple, weddingId, ADDRESS.toUpperCase()),
+        ).toBe(true);
+        expect(await sendInviteEmail(planner, invite.id, deps())).toEqual({
+          ok: false,
+          reason: "bounced",
+        });
+        expect(sender).toHaveBeenCalledTimes(1);
+        // A bounce never overwrites a spam report.
+        await setSendStatus(admin, providerId, "complained");
+        expect(await setSendStatus(admin, providerId, "bounced")).toBe(false);
+        await cleanUp();
+      });
+
+      it("pauses the wedding's sending after a spam report (AC24)", async () => {
+        const invite = await newInvite(couple);
+        await sendInviteEmail(couple, invite.id, deps());
+        const { id: providerId } = await sender.mock.results[0].value;
+        await setSendStatus(admin, providerId, "complained");
+        const other = await newInvite(planner);
+        expect(await sendInviteEmail(planner, other.id, deps())).toEqual({
+          ok: false,
+          reason: "paused",
+        });
+        expect(sender).toHaveBeenCalledTimes(1);
+        await cleanUp();
       });
     });
 
