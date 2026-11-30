@@ -1,9 +1,10 @@
 "use server";
 
 import { refresh, revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { webLink } from "@/components/wedding/format";
+import { hasCouple } from "@/components/wedding/roles";
 import { ACTIVE_WEDDING_COOKIE } from "@/lib/active-wedding";
 import { getCurrentUser, signIn, signOut, signUp } from "@/lib/db/auth";
 import {
@@ -19,6 +20,7 @@ import {
 } from "@/lib/db/budget";
 import { addTemplateTasks } from "@/lib/db/checklist-suggestions";
 import { addComment } from "@/lib/db/comments";
+import { isAddressBounced } from "@/lib/db/email-sends";
 import { deleteEmail } from "@/lib/db/emails";
 import {
   markLessonDone,
@@ -52,8 +54,17 @@ import {
   type Invite,
 } from "@/lib/db/invites";
 import { createRegistryLink, deleteRegistryLink } from "@/lib/db/registry";
-import { DbError } from "@/lib/db/shared";
+import { DbError, type Db } from "@/lib/db/shared";
 import { createClient } from "@/lib/db/supabase/server";
+import { getInboxDomains } from "@/lib/email/domains";
+import { checkInviteAddress } from "@/lib/email/invite-address";
+import { INVITE_MESSAGES } from "@/lib/email/invite-messages";
+import { sendEmail } from "@/lib/email/resend";
+import {
+  sendInviteEmail,
+  type SendInviteResult,
+} from "@/lib/email/send-invite";
+import { siteOrigin } from "@/lib/site-origin";
 import { todayIn } from "@/lib/time-zone";
 import { viewerTimeZone } from "@/lib/time-zone-server";
 import {
@@ -67,6 +78,8 @@ import {
 import {
   createWedding,
   deleteWedding,
+  getMembers,
+  getMyMembership,
   removeMember,
   updateMember,
   type MemberRole,
@@ -318,26 +331,109 @@ export async function hideGettingStartedAction(form: FormData) {
 
 // team ------------------------------------------------------------------------
 
+const ROLES: MemberRole[] = ["couple", "planner", "helper"];
+
 export type InviteFormState = FormState & {
-  invite?: Pick<Invite, "token" | "email" | "role" | "expires_at">;
+  invite?: Pick<Invite, "id" | "token" | "email" | "role" | "expires_at">;
+  /** After an invite is saved: whether its email went out. */
+  sent?: boolean;
+  /** Why it didn't (design 4.2 text), when the invite was saved but not emailed. */
+  notSent?: string;
+  /** What was typed, so a refused form can show it again. */
+  values?: { email: string; role: MemberRole };
 };
 
+/** Design 4.2 text for a send that didn't go out. */
+function notSentMessage(
+  reason: Extract<SendInviteResult, { ok: false }>["reason"],
+): string {
+  switch (reason) {
+    case "notAllowed":
+      return INVITE_MESSAGES.notAllowed;
+    case "paused":
+      return INVITE_MESSAGES.paused;
+    case "cap":
+      return INVITE_MESSAGES.cap;
+    case "bounced":
+      return INVITE_MESSAGES.bouncedAgain;
+    default:
+      return INVITE_MESSAGES.failed;
+  }
+}
+
+/** Emails a saved invite as the signed-in member, through Resend. */
+async function emailInvite(db: Db, inviteId: string) {
+  return sendInviteEmail(db, inviteId, {
+    sender: sendEmail,
+    origin: siteOrigin(await headers()),
+    domains: getInboxDomains(),
+  });
+}
+
+/**
+ * Invite on Team: checks the address and who may invite, saves the invite, then emails it
+ * (spec 004, steps 2 and 3). A send that fails, hits the cap or is paused keeps the invite.
+ */
 export async function createInviteAction(
   _prev: InviteFormState,
   form: FormData,
 ): Promise<InviteFormState> {
   const db = await signedInDb();
-  const email = text(form, "email");
-  if (!email) return { error: "Enter the email address to invite." };
+  const weddingId = required(form, "weddingId");
+  const role = ROLES.find((r) => r === text(form, "role")) ?? "helper";
+  const values = { email: text(form, "email") ?? "", role };
+
+  const checked = checkInviteAddress(values.email, getInboxDomains().all);
+  if ("error" in checked)
+    return { error: INVITE_MESSAGES[checked.error], values };
+  const email = checked.address;
+
   try {
-    const invite = await createInvite(
-      db,
-      required(form, "weddingId"),
-      (text(form, "role") as MemberRole | undefined) ?? "helper",
-      { email },
-    );
+    const me = await getMyMembership(db, weddingId);
+    if (!me || (me.role !== "couple" && me.role !== "planner"))
+      return { error: INVITE_MESSAGES.notAllowed, values };
+    if (
+      role === "couple" &&
+      me.role !== "couple" &&
+      hasCouple(await getMembers(db, weddingId))
+    )
+      return { error: INVITE_MESSAGES.coupleNotAllowed, values };
+    if (await isAddressBounced(db, weddingId, email))
+      return { error: INVITE_MESSAGES.bouncedNew, values };
+
+    const invite = await createInvite(db, weddingId, role, { email });
+    const result = await emailInvite(db, invite.id);
     refresh();
-    return { invite };
+    return result.ok
+      ? { invite, sent: true }
+      : { invite, sent: false, notSent: notSentMessage(result.reason) };
+  } catch (e) {
+    return { error: friendly(e), values };
+  }
+}
+
+export type SendInviteState = FormState & {
+  /** Set when the address bounced, so the row can drop Send again. */
+  bounced?: boolean;
+};
+
+/** Send again on a "Waiting to join" row. */
+export async function sendInviteAgainAction(
+  _prev: SendInviteState,
+  form: FormData,
+): Promise<SendInviteState> {
+  const db = await signedInDb();
+  const inviteId = text(form, "inviteId");
+  if (!inviteId || !UUID.test(inviteId))
+    return { error: INVITE_MESSAGES.notAllowed };
+  try {
+    const result = await emailInvite(db, inviteId);
+    refresh();
+    if (result.ok) return { message: INVITE_MESSAGES.sentAgain };
+    return {
+      error: notSentMessage(result.reason),
+      bounced: result.reason === "bounced",
+    };
   } catch (e) {
     return { error: friendly(e) };
   }
@@ -348,8 +444,6 @@ export async function deleteInviteAction(form: FormData) {
   await deleteInvite(db, required(form, "inviteId"));
   refresh();
 }
-
-const ROLES: MemberRole[] = ["couple", "planner", "helper"];
 
 export async function updateMemberRoleAction(
   _prev: FormState,
