@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   attachmentNameFromPath,
   isCopyOf,
+  normalizeMessageId,
   storedAttachmentName,
   type EmailContent,
 } from "@/lib/email/duplicate";
@@ -123,5 +124,17 @@ describe("attachment names", () => {
         "4f0c2c1e-1111-4222-8333-944455556666/0b9e2a52-6f0d-4b8e-9d55-2a1f0c3e4d5f-Quote_final.pdf",
       ),
     ).toBe("Quote_final.pdf");
+  });
+});
+
+describe("normalizeMessageId", () => {
+  it("keeps one pair of angle brackets", () => {
+    expect(normalizeMessageId(" <abc@example.com> ")).toBe("<abc@example.com>");
+    expect(normalizeMessageId("abc@example.com")).toBe("<abc@example.com>");
+  });
+
+  it("is null when missing", () => {
+    expect(normalizeMessageId(undefined)).toBeNull();
+    expect(normalizeMessageId(" <> ")).toBeNull();
   });
 });

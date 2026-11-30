@@ -7,7 +7,10 @@ import {
 import { getWeddingByEmailSlug } from "@/lib/db/weddings";
 import { findInboxAddress, parseAddress } from "@/lib/email/address";
 import { getInboxDomains } from "@/lib/email/domains";
-import { storedAttachmentName } from "@/lib/email/duplicate";
+import {
+  normalizeMessageId,
+  storedAttachmentName,
+} from "@/lib/email/duplicate";
 import {
   downloadAttachment,
   getReceivedEmail,
@@ -94,9 +97,11 @@ export async function POST(request: Request) {
     body_text: email.text,
     body_html: email.html,
     received_at: data.created_at,
+    message_id: normalizeMessageId(data.message_id),
   };
 
-  // Sent to this wedding on both domains and delivered twice: keep the first copy only.
+  // Sent to this wedding on both domains and delivered twice: keep the first copy only
+  // (matched by Message-ID, or by content when there is none).
   const copy = await findEmailCopy(db, wedding.id, {
     ...content,
     attachment_names: toStore.map((a) => storedAttachmentName(a.filename)),

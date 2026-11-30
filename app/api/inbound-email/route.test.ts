@@ -164,11 +164,48 @@ describe("POST /api/inbound-email", () => {
         body_html: null,
         received_at: "2026-11-30T16:00:00Z",
         attachment_names: ["quote.pdf"],
+        message_id: null,
       },
     );
     expect(mocks.downloadAttachment).not.toHaveBeenCalled();
     expect(mocks.uploadEmailAttachment).not.toHaveBeenCalled();
     expect(mocks.saveInboundEmail).not.toHaveBeenCalled();
+  });
+
+  it("saves the Message-ID and finds a second delivery by it", async () => {
+    const saved: string[] = [];
+    mocks.findEmailCopy.mockImplementation(
+      async (_db, _wedding, email: { message_id: string | null }) =>
+        email.message_id && saved.includes(email.message_id)
+          ? { id: "email-1" }
+          : null,
+    );
+    mocks.saveInboundEmail.mockImplementation(
+      async (_db, row: { message_id: string }) => {
+        saved.push(row.message_id);
+        return { id: "email-1" };
+      },
+    );
+    const first = await POST(
+      request({
+        email_id: "em_1",
+        message_id: "abc@bloomflorals.example",
+        to: [`maya-jordan@${NEW}`],
+      }),
+    );
+    const second = await POST(
+      request({
+        email_id: "em_2",
+        message_id: "<abc@bloomflorals.example>",
+        to: [`maya-jordan@${OLD}`],
+      }),
+    );
+    expect(await first.json()).toEqual({ id: "email-1", duplicate: false });
+    expect(await second.json()).toEqual({ id: "email-1", duplicate: true });
+    expect(mocks.saveInboundEmail).toHaveBeenCalledTimes(1);
+    expect(mocks.saveInboundEmail.mock.calls[0][1].message_id).toBe(
+      "<abc@bloomflorals.example>",
+    );
   });
 
   it("compares only the attachments it would store, by their stored names", async () => {

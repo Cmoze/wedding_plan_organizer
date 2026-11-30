@@ -1,12 +1,13 @@
 /**
  * One email sent to a wedding on both inbox domains (To the new address, CC the old one) can
- * reach us as two separate deliveries with two Resend ids. We don't store the Message-ID yet,
- * so a copy is recognised by its content: same sender, subject, body and attachment names,
- * received within two minutes of each other. An email with no subject and no text (photos
- * sent from a phone one at a time) is never treated as a copy: a rare double beats lost photos.
+ * reach us as two separate deliveries with two Resend ids. A copy is recognised by its
+ * Message-ID within the wedding (`emails.message_id`).
  *
- * Temporary until `emails.message_id` exists; then match on that instead.
- * Known limit: an identical email (same attachments too) sent twice within 2 minutes shows once.
+ * Fallback, only for mail with no Message-ID: match on content, i.e. same sender, subject,
+ * body and attachment names, received within two minutes of each other. An email with no
+ * subject and no text (photos sent from a phone one at a time) is never treated as a copy: a
+ * rare double beats lost photos. Known limit of the fallback: an identical email (same
+ * attachments too) sent twice within 2 minutes shows once.
  */
 export const COPY_WINDOW_MS = 2 * 60 * 1000;
 
@@ -19,6 +20,17 @@ export type EmailContent = {
   /** Stored file names (see storedAttachmentName), in any order. */
   attachment_names: string[];
 };
+
+/** A Message-ID header as stored: trimmed, in angle brackets; null when missing. */
+export function normalizeMessageId(
+  value: string | null | undefined,
+): string | null {
+  const id = (value ?? "")
+    .trim()
+    .replace(/^<+|>+$/g, "")
+    .trim();
+  return id ? `<${id}>` : null;
+}
 
 /** The file name an attachment is stored under (also used by uploadEmailAttachment). */
 export function storedAttachmentName(fileName: string): string {

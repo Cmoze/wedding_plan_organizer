@@ -72,7 +72,8 @@ export async function deleteEmail(db: Db, emailId: string): Promise<void> {
 
 /**
  * For the inbound email webhook only, with the admin client (createAdminClient).
- * Ignores duplicates of the same provider_message_id; returns null for a duplicate.
+ * Ignores duplicates of the same provider_message_id, or of the same message_id in the
+ * wedding (two deliveries arriving at once); returns null for a duplicate.
  */
 export async function saveInboundEmail(
   adminDb: Db,
@@ -81,27 +82,39 @@ export async function saveInboundEmail(
     "id" | "created_at" | "updated_at" | "is_read"
   >,
 ): Promise<Email | null> {
-  const rows = unwrap(
-    await adminDb
-      .from("emails")
-      .upsert(email, {
-        onConflict: "provider_message_id",
-        ignoreDuplicates: true,
-      })
-      .select(),
-  );
-  return rows[0] ?? null;
+  const result = await adminDb
+    .from("emails")
+    .upsert(email, {
+      onConflict: "provider_message_id",
+      ignoreDuplicates: true,
+    })
+    .select();
+  // 23505: the (wedding_id, message_id) unique index; the other copy was saved first.
+  if (result.error?.code === "23505" && email.message_id) return null;
+  return unwrap(result)[0] ?? null;
 }
 
 /**
  * For the inbound email webhook only, with the admin client: an email already saved for this
  * wedding that is the same message delivered again (e.g. once per inbox domain), or null.
+ * Matches on Message-ID when there is one, otherwise on content (see lib/email/duplicate.ts).
  */
 export async function findEmailCopy(
   adminDb: Db,
   weddingId: string,
-  email: EmailContent,
+  email: EmailContent & { message_id: string | null },
 ): Promise<Pick<Email, "id"> | null> {
+  if (email.message_id) {
+    return unwrap(
+      await adminDb
+        .from("emails")
+        .select("id")
+        .eq("wedding_id", weddingId)
+        .eq("message_id", email.message_id)
+        .maybeSingle(),
+    );
+  }
+
   const at = Date.parse(email.received_at);
   if (!Number.isFinite(at)) return null;
   const rows = unwrap(
