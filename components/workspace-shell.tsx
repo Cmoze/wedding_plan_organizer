@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { signOutAction } from "@/app/actions";
 import { BrandMark } from "@/components/wedding/brand-mark";
+import { QuickTourButton } from "@/components/wedding/getting-started";
 
 const sections = [
   { id: "home", label: "Home", icon: Home },
@@ -83,6 +84,7 @@ const sectionCopy: Record<SectionId, { title: string; description: string }> = {
 export function WorkspaceShell({
   activeSection,
   account,
+  tour = false,
   children,
 }: {
   activeSection: SectionId;
@@ -92,6 +94,8 @@ export function WorkspaceShell({
     weddingDate?: string | null;
     userName: string;
   };
+  /** Shows the Quick tour button (spec 006); off for the platform admin's stand-in. */
+  tour?: boolean;
   /** The section's content; without it the section shows its placeholder. */
   children?: ReactNode;
 }) {
@@ -120,6 +124,7 @@ export function WorkspaceShell({
               <details className="group relative">
                 <summary
                   aria-label="Open workspace navigation"
+                  data-tour="nav-menu"
                   className="flex h-12 w-12 cursor-pointer list-none items-center justify-center rounded-xl border border-[#ddcbd1] text-[#6f1d37] hover:bg-[#fbf3f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8c3c58] [&::-webkit-details-marker]:hidden"
                 >
                   <Menu className="h-6 w-6" aria-hidden="true" />
@@ -135,6 +140,7 @@ export function WorkspaceShell({
               A little progress, shared by everyone.
             </p>
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              {tour && <QuickTourButton />}
               <div className="flex min-h-12 min-w-0 shrink items-center gap-2 rounded-full border border-[#eadfe2] bg-white px-2.5 py-1.5 text-sm font-semibold sm:gap-3 sm:px-4">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#f4e7eb] text-xs font-bold text-[#6f1d37]">
                   {(account?.userName || "W").charAt(0).toUpperCase()}
@@ -240,6 +246,7 @@ function Navigation({ activeSection }: { activeSection: SectionId }) {
             <li key={id}>
               <Link
                 href={`/?section=${id}`}
+                data-tour={`nav-${id}`}
                 aria-current={isActive ? "page" : undefined}
                 className={`flex min-h-12 items-center gap-3 rounded-xl px-3 text-base font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8c3c58] ${
                   isActive
@@ -256,6 +263,7 @@ function Navigation({ activeSection }: { activeSection: SectionId }) {
         <li>
           <details className="group" open={activeIsMore}>
             <summary
+              data-tour="nav-more"
               className={`flex min-h-12 cursor-pointer list-none items-center gap-3 rounded-xl px-3 text-base font-semibold transition-colors hover:bg-[#fbf3f5] [&::-webkit-details-marker]:hidden ${activeIsMore ? "text-[#6f1d37]" : "text-[#65555c]"}`}
             >
               <MoreHorizontal className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -274,6 +282,7 @@ function Navigation({ activeSection }: { activeSection: SectionId }) {
                   <li key={id}>
                     <Link
                       href={`/?section=${id}`}
+                      data-tour={`nav-${id}`}
                       aria-current={isActive ? "page" : undefined}
                       className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8c3c58] ${
                         isActive

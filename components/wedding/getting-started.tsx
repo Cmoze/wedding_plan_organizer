@@ -1,10 +1,18 @@
 "use client";
 
-import { Check, Hand, Sparkles, UserPlus, ListChecks } from "lucide-react";
+import {
+  Check,
+  Compass,
+  Hand,
+  ListChecks,
+  Sparkles,
+  UserPlus,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -17,6 +25,7 @@ import {
 } from "@/app/actions";
 import {
   lessonsFor,
+  tourFor,
   type Lesson,
   type LessonRole,
   type LessonStep,
@@ -76,14 +85,22 @@ function skippedBefore(lesson: Lesson, index: number) {
 const count = (selector: string) => document.querySelectorAll(selector).length;
 const exists = (selector: string) => document.querySelector(selector) !== null;
 
+/** The first selector that matches something on screen (the sidebar is hidden on phones). */
 function findTarget(step: LessonStep): HTMLElement | null {
   const selectors = Array.isArray(step.target) ? step.target : [step.target];
-  for (const s of selectors) {
-    const el = document.querySelector<HTMLElement>(s);
-    if (el) return el;
-  }
+  for (const s of selectors)
+    for (const el of document.querySelectorAll<HTMLElement>(s)) {
+      const r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) return el;
+    }
   return null;
 }
+
+/** Where a lit-up menu fallback is, so the card can say so. */
+const WHERE: Record<string, string> = {
+  "nav-more": "It's under More in the menu.",
+  "nav-menu": "It's in the menu, top left.",
+};
 
 /** Whether a step applies right now (its skipIf / onlyIf conditions). */
 function applies(step: LessonStep) {
@@ -128,7 +145,8 @@ export function GuidedLessons({
   done: string[];
 }) {
   const router = useRouter();
-  const lessons = lessonsFor(role);
+  const lessons = useMemo(() => lessonsFor(role), [role]);
+  const all = useMemo(() => [...lessons, tourFor(role)], [lessons, role]);
   // False during the server render, true in the browser (portals need document.body).
   const mounted = useSyncExternalStore(
     noSubscribe,
@@ -144,6 +162,8 @@ export function GuidedLessons({
   const [rect, setRect] = useState<Rect | null>(null);
   const [shake, setShake] = useState(0);
   const [narrow, setNarrow] = useState(false);
+  // The lit-up element's data-tour, when it's a fallback ("More", the phone menu).
+  const [where, setWhere] = useState<string | null>(null);
   // The step being watched, with the count it started from (for increase / decrease).
   const watching = useRef<{ key: string; baseline: number } | null>(null);
   const scrolledFor = useRef<string | null>(null);
@@ -153,7 +173,7 @@ export function GuidedLessons({
   useEffect(() => {
     const id = requestAnimationFrame(() => {
       const saved = readActive(weddingId);
-      if (saved && lessons.some((l) => l.id === saved.lesson)) setActive(saved);
+      if (saved && all.some((l) => l.id === saved.lesson)) setActive(saved);
       else if (!welcomed && done.length === 0) setWelcomeOpen(true);
     });
     return () => cancelAnimationFrame(id);
@@ -170,7 +190,7 @@ export function GuidedLessons({
   }, []);
 
   const lesson: Lesson | undefined = active
-    ? lessons.find((l) => l.id === active.lesson)
+    ? all.find((l) => l.id === active.lesson)
     : undefined;
 
   const go = useCallback(
@@ -185,16 +205,17 @@ export function GuidedLessons({
 
   const begin = useCallback(
     (id: string) => {
-      const l = lessons.find((x) => x.id === id);
+      const l = all.find((x) => x.id === id);
       if (!l) return;
       setWelcomeOpen(false);
       setFinished(null);
       if (!welcomed) void markWelcomedAction(weddingId);
       go({ lesson: id, step: 0 });
-      if (section !== l.section)
+      // The tour points at the menu, so it runs wherever they are.
+      if (l.kind !== "tour" && section !== l.section)
         router.push(`/?section=${l.section}`, { scroll: false });
     },
-    [lessons, welcomed, weddingId, go, section, router],
+    [all, welcomed, weddingId, go, section, router],
   );
 
   useEffect(() => {
@@ -206,6 +227,7 @@ export function GuidedLessons({
   const finish = useCallback(
     (l: Lesson) => {
       go(null);
+      if (l.kind === "tour") return; // Nothing to record or celebrate: they just looked.
       setDoneHere((d) => (d.includes(l.id) ? d : [...d, l.id]));
       setFinished(l.id);
       void finishLessonAction(weddingId, l.id);
@@ -228,7 +250,10 @@ export function GuidedLessons({
   // Watch the page: settle which step applies, notice when it's done, and follow the target.
   useEffect(() => {
     if (!lesson || !active) return;
-    const onPage = section === lesson.section || lesson.section === "home";
+    const onPage =
+      section === lesson.section ||
+      lesson.section === "home" ||
+      lesson.kind === "tour";
     if (!onPage) return;
     let frame = 0;
     let lastRect = "";
@@ -251,6 +276,8 @@ export function GuidedLessons({
         lastRect = "none";
         return;
       }
+      const tag = el.dataset.tour ?? null;
+      setWhere(tag && tag in WHERE ? tag : null);
       if (scrolledFor.current !== key) {
         scrolledFor.current = key;
         const style = getComputedStyle(el);
@@ -358,7 +385,7 @@ export function GuidedLessons({
               {next.minutes} min).
             </>
           ) : (
-            "Everything else is in the menu. Come back to it whenever you like."
+            "Want a one-minute look at everything else? Nothing to do, just Next."
           )}
         </p>
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
@@ -370,15 +397,22 @@ export function GuidedLessons({
             >
               Later
             </button>
-          ) : (
-            <span />
+          ) : null}
+          {!next && (
+            <button
+              type="button"
+              onClick={() => setFinished(null)}
+              className={linkButton}
+            >
+              I&apos;m good
+            </button>
           )}
           <button
             type="button"
-            onClick={() => (next ? begin(next.id) : setFinished(null))}
+            onClick={() => begin(next ? next.id : "tour")}
             className={primaryButton}
           >
-            {next ? "Keep going" : "Done"}
+            {next ? "Keep going" : "Take a quick look around"}
           </button>
         </div>
       </Modal>,
@@ -390,6 +424,9 @@ export function GuidedLessons({
   const step = lesson.steps[active.step];
   const stop = () => go(null);
   const skip = () => advance(active.step + 1);
+  const tour = lesson.kind === "tour";
+  const back = () =>
+    go({ lesson: lesson.id, step: Math.max(0, active.step - 1) });
 
   return createPortal(
     <Coach
@@ -400,8 +437,9 @@ export function GuidedLessons({
     >
       <div className="flex items-center justify-between gap-3">
         <p className={eyebrow}>
-          {lesson.name} · Step{" "}
-          {active.step + 1 - skippedBefore(lesson, active.step)}
+          {tour
+            ? `${lesson.name} · ${active.step + 1} of ${lesson.steps.length}`
+            : `${lesson.name} · Step ${active.step + 1 - skippedBefore(lesson, active.step)}`}
         </p>
         <button type="button" onClick={stop} className={linkButton}>
           Stop
@@ -411,6 +449,9 @@ export function GuidedLessons({
         {step.title}
       </h2>
       <p className="mt-2 text-base leading-6 text-[#695b60]">{step.body}</p>
+      {where && (
+        <p className="mt-2 text-sm font-bold text-[#6f1d37]">{WHERE[where]}</p>
+      )}
       {!step.button && rect && (
         <p className="mt-3 flex items-center gap-2 text-sm font-bold text-[#6f1d37]">
           <Hand className="h-4 w-4" aria-hidden="true" />
@@ -418,7 +459,15 @@ export function GuidedLessons({
         </p>
       )}
       <div className="mt-4 flex items-center justify-between gap-3">
-        {step.button ? (
+        {tour ? (
+          active.step > 0 ? (
+            <button type="button" onClick={back} className={linkButton}>
+              Back
+            </button>
+          ) : (
+            <span />
+          )
+        ) : step.button ? (
           <span />
         ) : (
           <button type="button" onClick={skip} className={linkButton}>
@@ -649,5 +698,20 @@ export function GettingStartedCard({
         </button>
       </form>
     </section>
+  );
+}
+
+/** Header button: a one-minute look at every part of the app (spec 006, Quick tour). */
+export function QuickTourButton() {
+  return (
+    <button
+      type="button"
+      onClick={() => startLesson("tour")}
+      aria-label="Quick tour of Together"
+      className="flex h-11 shrink-0 items-center gap-2 rounded-full border border-[#eadfe2] bg-white px-3 text-sm font-semibold text-[#6f1d37] hover:bg-[#fbf3f5] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8c3c58] sm:h-12 sm:px-4"
+    >
+      <Compass className="h-5 w-5" aria-hidden="true" />
+      <span className="hidden sm:inline">Quick tour</span>
+    </button>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { lessonsFor, type LessonRole } from "@/lib/getting-started";
+import { lessonsFor, tourFor, type LessonRole } from "@/lib/getting-started";
 
 const ROLES: LessonRole[] = ["couple", "planner", "helper"];
 
@@ -18,7 +18,7 @@ describe("guided lessons (spec 006)", () => {
 
   it("only points at data-tour hooks, and every step can finish", () => {
     for (const role of ROLES)
-      for (const lesson of lessonsFor(role))
+      for (const lesson of [...lessonsFor(role), tourFor(role)])
         for (const step of lesson.steps) {
           const targets = Array.isArray(step.target)
             ? step.target
@@ -28,6 +28,25 @@ describe("guided lessons (spec 006)", () => {
           // A step moves on by itself (until) or with its own button, never neither.
           expect(Boolean(step.until) || Boolean(step.button)).toBe(true);
         }
+  });
+
+  it("tours every part of the app, with Inbox only for people who can use it", () => {
+    const titles = (r: LessonRole) =>
+      tourFor(r).steps.map((s) => s.title.split(":")[0]);
+    expect(titles("couple")).toEqual([
+      "Home",
+      "Tasks",
+      "Calendar",
+      "Budget",
+      "Guests",
+      "Ideas",
+      "Inbox",
+      "Registry",
+      "Team",
+      "Piper",
+    ]);
+    expect(titles("helper")).not.toContain("Inbox");
+    expect(tourFor("couple").steps.at(-1)!.button).toBe("Done");
   });
 
   it("keeps lesson ids short enough for finishLessonAction", () => {

@@ -133,6 +133,7 @@ async function SectionWorkspace({
   return (
     <WorkspaceShell
       activeSection={activeSection}
+      tour={gettingStarted !== null}
       account={{
         weddingTitle: weddingTitle(wedding),
         weddingDate: wedding.wedding_date,

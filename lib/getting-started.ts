@@ -34,6 +34,8 @@ export type LessonStep = {
 
 export type Lesson = {
   id: string;
+  /** "tour": a look around with Next and Back, nothing to do (spec 006, Quick tour). */
+  kind?: "lesson" | "tour";
   name: string;
   /** One line under the name on Home. */
   sub: string;
@@ -169,6 +171,102 @@ const PIPER: Lesson = {
   ],
   done: "Piper's in the corner of every page whenever you need it.",
 };
+
+/**
+ * Lights up a menu item: the item itself when it's on screen, else "More" (Ideas, Inbox,
+ * Registry and Team are folded under it), else the phone's menu button.
+ */
+const nav = (id: string) => [
+  `[data-tour="nav-${id}"]`,
+  '[data-tour="nav-more"]',
+  '[data-tour="nav-menu"]',
+];
+
+/** Quick tour: every part of the app, one line each, nothing to do. */
+export function tourFor(role: LessonRole): Lesson {
+  const helper = role === "helper";
+  const step = (id: string, title: string, body: string): LessonStep => ({
+    target: id === "piper" ? '[data-tour="piper-open"]' : nav(id),
+    title,
+    body,
+    button: "Next",
+  });
+  const steps: LessonStep[] = [
+    step(
+      "home",
+      "Home: what needs you now",
+      "Start here each time. It shows what's due soon, who's doing what, and what changed lately.",
+    ),
+    step(
+      "tasks",
+      "Tasks: the shared checklist",
+      helper
+        ? "Every to-do for the wedding. Tap Assigned to me to see just yours."
+        : "Every to-do, who's doing it, and when it's due. Browse suggestions any time to add more.",
+    ),
+    step(
+      "calendar",
+      "Calendar: every date in one place",
+      "Tastings, fittings, payment due dates, and to-dos, all on one calendar.",
+    ),
+    step(
+      "budget",
+      "Budget: what's spent and what's left",
+      helper
+        ? "See where the money's going before you book or buy something."
+        : "Set a total, add costs as you book, and mark what's paid. Payment dates show up on the calendar.",
+    ),
+    step(
+      "guests",
+      "Guests: households and RSVPs",
+      helper
+        ? "The guest list by household, with who's replied."
+        : "Add a whole family at once, or import a spreadsheet. Guests reply online, and you see who's replied.",
+    ),
+    step(
+      "ideas",
+      "Ideas: save what you love",
+      "Collect photos and links on boards, and react to each other's finds.",
+    ),
+    ...(helper
+      ? []
+      : [
+          step(
+            "inbox",
+            "Inbox: vendor emails, shared",
+            "Your wedding has its own email address. Vendor emails sent there show up here, where everyone helping can see them.",
+          ),
+        ]),
+    step(
+      "registry",
+      "Registry: every gift list together",
+      "Keep each registry link in one place, ready to share with guests.",
+    ),
+    step(
+      "team",
+      helper ? "Team: who's helping" : "Team: your people",
+      helper
+        ? "See who else is helping and what each person can do."
+        : "See who's helping, change what each person can do, and invite more people.",
+    ),
+    step(
+      "piper",
+      "Piper: ask anything",
+      "Ask about the plan in plain words. Piper only changes something after you tap Yes, do it.",
+    ),
+  ];
+  steps[steps.length - 1] = { ...steps[steps.length - 1], button: "Done" };
+  return {
+    id: "tour",
+    kind: "tour",
+    name: "Quick tour",
+    sub: "A look at every part of Together",
+    minutes: 1,
+    section: "home",
+    steps,
+    done: "",
+  };
+}
 
 /** The lessons for a role, in order. The inbox lesson comes in phase 2 (spec 006). */
 export function lessonsFor(role: LessonRole): Lesson[] {

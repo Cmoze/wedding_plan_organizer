@@ -19,6 +19,15 @@ locally; couple lessons and phone not checked yet; not on the live site.
   - "Do it for me" is **Skip this step**: the coach can't save real changes for someone.
   - Helpers' "leave a note" step is out: helpers have no way to add notes to a task yet.
   - The coach shows "Step 2", not "Step 2 of 3": some steps only appear depending on the page.
+- **Added 2026-11-30, Quick tour (builder: "a little lost once the walkthrough ends"):** a
+  look at every part of the app with Next and Back, nothing to do. It lights up each menu item
+  (or "More", or the phone's menu button, with a line saying where to find it) plus Piper.
+  Offered on the walkthrough's last screen ("Take a quick look around") and any time from a
+  **Quick tour** button in the header. Not counted in Lessons. Checked locally on desktop: all
+  10 steps run and it closes on Done.
+- **Couple lessons, run by the builder (test account "Pilot", wedding "Pilot & Smith"):** both
+  finished (2/2). Invite saved; one to-do, assigned to themselves, left open (the check-off step
+  was skipped). Phone layout not yet checked with the browser pane showing.
 - **Next (agreed 2026-11-30):** after this ships, invites send themselves from the wedding's
   address (added to spec 004 as an early step). Then the Invite lesson drops its "press send in
   your email app" step.
@@ -29,8 +38,12 @@ locally; couple lessons and phone not checked yet; not on the live site.
   reopened; it's now **To do**, was **In progress**. Sam's `getting_started` row says both
   lessons are done, so the demo helper won't see the welcome card again until it's deleted
   (agents were blocked from deleting it).
-- Coming: test account `test-pilot-couple@example.test`, wedding "Test Pilot & Test Partner",
-  and an invite to `test-pilot-helper@example.test`.
+- Test account "Pilot" and wedding **"Pilot & Smith"** (to-do "Schedule Temple"). The wedding
+  name doesn't start with "Test", so `npm run usage` counts it as a pilot person until it's
+  deleted.
+- A pending invite to `aunt.linda@email.com` in "Pilot & Smith": `email.com` is a real
+  provider, so cancel it before invites send themselves (spec 004), or it would email a
+  stranger.
 **Decision:** `decisions/003-guided-lessons-for-first-sign-in.md`
 **Mockup:** `design/mockups/006-guided-lessons.html` (open from a local server, for example
 `python3 -m http.server` in the repo root, so Piper's picture loads)
