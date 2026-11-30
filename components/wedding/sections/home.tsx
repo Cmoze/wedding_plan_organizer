@@ -31,6 +31,8 @@ import { CouplePhoto } from "@/components/wedding/couple-photo";
 import { WeeklySummaryCard } from "@/components/wedding/weekly-summary-card";
 import { getCouplePhotoUrl } from "@/lib/db/weddings";
 import { countGuests, getGuestList } from "@/lib/db/guests";
+import { GettingStartedCard } from "@/components/wedding/getting-started";
+import { getGettingStarted } from "@/lib/db/getting-started";
 
 export async function HomeSection({ ctx }: { ctx: WeddingContext }) {
   const { wedding, db, today } = ctx;
@@ -43,6 +45,7 @@ export async function HomeSection({ ctx }: { ctx: WeddingContext }) {
     plannedTasks,
     photoUrl,
     households,
+    gettingStarted,
   ] = await Promise.all([
     getOverdueTasks(db, wedding.id, today),
     getCalendarItems(db, wedding.id, {
@@ -55,6 +58,10 @@ export async function HomeSection({ ctx }: { ctx: WeddingContext }) {
     getAlreadyPlanned(db, wedding.id),
     getCouplePhotoUrl(db, wedding),
     getGuestList(db, wedding.id),
+    // The platform admin's stand-in membership has no progress of its own (spec 006).
+    ctx.me.id.startsWith("admin-")
+      ? Promise.resolve(null)
+      : getGettingStarted(db, wedding.id, ctx.me.user_id),
   ]);
   const guestCounts = countGuests(households);
   const respondedCount = guestCounts.attending + guestCounts.declined;
@@ -181,6 +188,14 @@ export async function HomeSection({ ctx }: { ctx: WeddingContext }) {
             Invite them <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </section>
+      )}
+
+      {gettingStarted && !gettingStarted.hidden_at && (
+        <GettingStartedCard
+          weddingId={wedding.id}
+          role={ctx.me.role}
+          done={gettingStarted.done}
+        />
       )}
 
       <WeeklySummaryCard weddingId={ctx.wedding.id} />

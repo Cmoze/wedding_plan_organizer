@@ -152,6 +152,7 @@ export async function ChecklistSection({
                 <TaskFilterLink
                   key={f.id}
                   href={`/?section=tasks&show=${f.id}#task-list`}
+                  data-tour={f.id === "mine" ? "filter-mine" : undefined}
                   aria-current={f.id === filter ? "page" : undefined}
                   className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-base font-semibold ${
                     f.id === filter
@@ -193,6 +194,7 @@ export async function ChecklistSection({
         {ctx.canEdit && suggestionCount > 0 && (
           <details
             open={tasks.length === 0}
+            data-tour="suggestions"
             className="group rounded-[1.75rem] border border-[#eadfe2] bg-white p-5 shadow-sm sm:p-7"
           >
             <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2">
@@ -238,7 +240,12 @@ export async function ChecklistSection({
         )}
 
         {/* Filter links end in #task-list and jump here on a phone (TaskFilterLink). */}
-        <div id="task-list" className="scroll-mt-24">
+        <div
+          id="task-list"
+          className="scroll-mt-24"
+          data-tour="task-list"
+          data-filter={filter}
+        >
           {ordered.length === 0 ? (
             <EmptyState
               title={
@@ -331,7 +338,12 @@ function TaskRow({
       : null);
 
   return (
-    <li className="flex flex-wrap items-center gap-4 py-3">
+    <li
+      className="flex flex-wrap items-center gap-4 py-3"
+      data-tour="task-row"
+      data-open={!finished && canUpdate}
+      data-assigned={Boolean(task.assignee_id || task.invite_id)}
+    >
       {canUpdate ? (
         <TaskStatusButton
           taskId={task.id}

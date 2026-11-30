@@ -14,7 +14,9 @@ import {
   type ReportUser,
   type ReportVisit,
   type ReportWedding,
+  type ReportLessons,
 } from "../lib/usage-report.ts";
+import { lessonsFor } from "../lib/getting-started.ts";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -72,7 +74,7 @@ async function all<T>(table: string, columns: string): Promise<T[]> {
   }
 }
 
-const [users, members, weddings, visits, edits] = await Promise.all([
+const [users, members, weddings, visits, edits, lessons] = await Promise.all([
   allUsers(),
   all<ReportMember>("members", "user_id, wedding_id, role, display_name"),
   all<ReportWedding>("weddings", "id, partner1_name, partner2_name"),
@@ -81,6 +83,7 @@ const [users, members, weddings, visits, edits] = await Promise.all([
     "user_id, wedding_id, started_at, last_seen_at, page_views, time_zone",
   ),
   all<ReportEdit>("activity", "actor_id, wedding_id"),
+  all<ReportLessons>("getting_started", "user_id, wedding_id, done"),
 ]);
 
 const sinceArg = process.argv.indexOf("--since");
@@ -96,6 +99,13 @@ const rows = buildUsageReport({
   weddings,
   visits,
   edits,
+  lessons,
+  lessonTotals: Object.fromEntries(
+    (["couple", "planner", "helper"] as const).map((r) => [
+      r,
+      lessonsFor(r).length,
+    ]),
+  ),
   all: process.argv.includes("--all"),
   since,
 });

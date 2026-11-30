@@ -108,7 +108,7 @@ export function InviteForm({
   }, [mailto]);
 
   return (
-    <div className="mt-4 space-y-5">
+    <div className="mt-4 space-y-5" data-tour="invite-form">
       <form
         ref={formRef}
         action={action}
@@ -158,6 +158,7 @@ export function InviteForm({
       {invite && (
         <div
           role="status"
+          data-tour="invite-ready"
           className="space-y-3 rounded-2xl bg-[#f4e7eb] px-5 py-4 text-[#6f1d37]"
         >
           <p className="text-base font-semibold">

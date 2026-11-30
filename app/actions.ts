@@ -20,6 +20,11 @@ import {
 import { addTemplateTasks } from "@/lib/db/checklist-suggestions";
 import { addComment } from "@/lib/db/comments";
 import { deleteEmail } from "@/lib/db/emails";
+import {
+  markLessonDone,
+  markWelcomed,
+  setGettingStartedHidden,
+} from "@/lib/db/getting-started";
 import { createEvent, deleteEvent, updateEvent } from "@/lib/db/events";
 import { createGift, deleteGift, setThankYouSent } from "@/lib/db/gifts";
 import {
@@ -283,6 +288,32 @@ export async function switchWeddingAction(form: FormData) {
   await rememberWedding(required(form, "weddingId"));
   forgetCachedPages();
   redirect("/?section=home");
+}
+
+// getting started (spec 006) ---------------------------------------------------
+
+/** They've seen the welcome card ("Let's start" or "I'll look around first"). */
+export async function markWelcomedAction(weddingId: string) {
+  const db = await signedInDb();
+  if (!UUID.test(weddingId)) return;
+  await markWelcomed(db, weddingId);
+}
+
+/** A lesson is finished. Refreshes so Home's Getting started card ticks it off. */
+export async function finishLessonAction(weddingId: string, lessonId: string) {
+  const db = await signedInDb();
+  const user = await getCurrentUser(db);
+  if (!user || !UUID.test(weddingId) || !/^[a-z-]{1,32}$/.test(lessonId))
+    return;
+  await markLessonDone(db, weddingId, user.id, lessonId);
+  refresh();
+}
+
+/** "Hide for now" on Home's Getting started card. */
+export async function hideGettingStartedAction(form: FormData) {
+  const db = await signedInDb();
+  await setGettingStartedHidden(db, required(form, "weddingId"), true);
+  refresh();
 }
 
 // team ------------------------------------------------------------------------

@@ -129,3 +129,13 @@
     @apply font-sans;
   }
 }
+
+/* Guided first steps (spec 006): the coach card shakes when someone clicks outside the lit-up spot. */
+@keyframes coach-shake {
+  25% {
+    transform: translateX(-6px);
+  }
+  75% {
+    transform: translateX(6px);
+  }
+}

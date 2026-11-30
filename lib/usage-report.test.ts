@@ -105,6 +105,20 @@ describe("buildUsageReport", () => {
     expect(rows.map((r) => r.name).sort()).toEqual(["Ana", "Sam"]);
   });
 
+  it("shows lessons finished out of the role's total", () => {
+    const rows = buildUsageReport({
+      users,
+      members,
+      weddings,
+      visits: [],
+      edits: [],
+      lessons: [{ user_id: "u1", wedding_id: "w1", done: ["invite"] }],
+      lessonTotals: { couple: 2, helper: 2 },
+    });
+    expect(rows.find((r) => r.name === "Ana")!.lessons).toBe("1/2");
+    expect(rows.find((r) => r.name === "Sam")!.lessons).toBe("0/2");
+  });
+
   it("shows people who never visited", () => {
     const rows = buildUsageReport({
       users,

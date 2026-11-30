@@ -343,6 +343,41 @@ export type Database = {
           },
         ];
       };
+      getting_started: {
+        Row: {
+          done: string[];
+          hidden_at: string | null;
+          updated_at: string;
+          user_id: string;
+          wedding_id: string;
+          welcomed_at: string | null;
+        };
+        Insert: {
+          done?: string[];
+          hidden_at?: string | null;
+          updated_at?: string;
+          user_id?: string;
+          wedding_id: string;
+          welcomed_at?: string | null;
+        };
+        Update: {
+          done?: string[];
+          hidden_at?: string | null;
+          updated_at?: string;
+          user_id?: string;
+          wedding_id?: string;
+          welcomed_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "getting_started_wedding_id_fkey";
+            columns: ["wedding_id"];
+            isOneToOne: false;
+            referencedRelation: "weddings";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       gifts: {
         Row: {
           created_at: string;

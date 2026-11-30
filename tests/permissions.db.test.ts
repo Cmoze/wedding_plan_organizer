@@ -43,6 +43,11 @@ import {
   updateTask,
 } from "@/lib/db/tasks";
 import { recordVisit } from "@/lib/db/usage";
+import {
+  getGettingStarted,
+  markLessonDone,
+  markWelcomed,
+} from "@/lib/db/getting-started";
 import { createVendor, deleteVendor } from "@/lib/db/vendors";
 import {
   createWedding,
@@ -113,6 +118,31 @@ describe.skipIf(!process.env.RUN_DB_TESTS)(
 
     afterAll(async () => {
       if (outsiderId) await admin.auth.admin.deleteUser(outsiderId);
+    });
+
+    describe("getting started (spec 006)", () => {
+      it("each person sees and changes only their own progress", async () => {
+        const helperId = (await getMyMembership(helper, weddingId))!.user_id;
+        await markLessonDone(helper, weddingId, helperId, "mine");
+        expect(
+          (await getGettingStarted(helper, weddingId, helperId)).done,
+        ).toContain("mine");
+        // The couple can't read the helper's row, or write one for them.
+        expect(
+          (await getGettingStarted(couple, weddingId, helperId)).done,
+        ).toEqual([]);
+        const { error } = await couple
+          .from("getting_started")
+          .upsert({ wedding_id: weddingId, user_id: helperId, done: ["x"] });
+        expect(error).not.toBeNull();
+        // Someone outside the wedding can't start a row for it.
+        await expect(markWelcomed(outsider, weddingId)).rejects.toThrow();
+        await admin
+          .from("getting_started")
+          .delete()
+          .eq("wedding_id", weddingId)
+          .eq("user_id", helperId);
+      });
     });
 
     describe("usage visits (spec 005)", () => {

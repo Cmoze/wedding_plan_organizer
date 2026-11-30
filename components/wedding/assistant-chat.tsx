@@ -130,6 +130,7 @@ export function AssistantChat({ weddingId }: { weddingId: string }) {
     return (
       <button
         type="button"
+        data-tour="piper-open"
         onClick={() => setOpen(true)}
         className="fixed right-4 bottom-4 z-40 inline-flex min-h-14 items-center gap-3 rounded-full bg-[#6f1d37] py-1.5 pr-5 pl-1.5 text-base font-bold text-white shadow-lg hover:bg-[#4b2734] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8c3c58] sm:right-6 sm:bottom-6"
       >
@@ -141,6 +142,7 @@ export function AssistantChat({ weddingId }: { weddingId: string }) {
   return (
     <section
       aria-label="Chat with Piper the Planner"
+      data-tour="piper-panel"
       className="fixed inset-x-0 bottom-0 z-40 flex max-h-[85dvh] flex-col rounded-t-3xl border border-[#eadfe2] bg-white shadow-2xl sm:inset-x-auto sm:right-6 sm:bottom-6 sm:h-[640px] sm:max-h-[calc(100dvh-3rem)] sm:w-[420px] sm:rounded-3xl"
     >
       <header className="flex items-center gap-3 border-b border-[#f0e8ea] px-5 py-4">
@@ -197,6 +199,7 @@ export function AssistantChat({ weddingId }: { weddingId: string }) {
         {turns.map((turn, i) => (
           <div
             key={i}
+            data-tour={turn.role === "assistant" ? "piper-answer" : undefined}
             className={
               turn.role === "user"
                 ? "flex justify-end"
@@ -235,6 +238,7 @@ export function AssistantChat({ weddingId }: { weddingId: string }) {
                         {state === "added" ? (
                           <p
                             role="status"
+                            data-tour="piper-done"
                             className="inline-flex min-h-12 items-center text-base font-semibold text-[#24553f]"
                           >
                             <Check
@@ -247,6 +251,7 @@ export function AssistantChat({ weddingId }: { weddingId: string }) {
                           <>
                             <button
                               type="button"
+                              data-tour="piper-yes"
                               onClick={() => accept(i, j)}
                               disabled={state === "saving"}
                               className={primaryButtonClass}

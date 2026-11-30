@@ -28,6 +28,12 @@ export type ReportVisit = {
   time_zone: string | null;
 };
 export type ReportEdit = { actor_id: string | null; wedding_id: string };
+/** Guided first steps progress (spec 006). */
+export type ReportLessons = {
+  user_id: string;
+  wedding_id: string;
+  done: string[];
+};
 
 export type UsageRow = {
   wedding: string;
@@ -38,6 +44,8 @@ export type UsageRow = {
   daysActive: number;
   pageViews: number;
   edits: number;
+  /** Guided lessons finished, e.g. "1/2" (spec 006). */
+  lessons: string;
   lastSeen: string | null;
   cameBack: boolean;
   /** Demo account, the builder's own, or the test wedding: left out unless `all`. */
@@ -96,6 +104,9 @@ export function buildUsageReport(input: {
   weddings: ReportWedding[];
   visits: ReportVisit[];
   edits: ReportEdit[];
+  /** Guided lesson progress, and how many lessons each role has. Optional. */
+  lessons?: ReportLessons[];
+  lessonTotals?: Record<string, number>;
   all?: boolean;
   /** `YYYY-MM-DD`: only people who signed up on or after this day. */
   since?: string;
@@ -143,6 +154,7 @@ export function buildUsageReport(input: {
       edits: input.edits.filter(
         (e) => e.actor_id === m.user_id && e.wedding_id === m.wedding_id,
       ).length,
+      lessons: lessonCell(input, m),
       lastSeen: lastSeen ? `${dayIn(lastSeen, zone)}` : null,
       cameBack: user !== undefined && [...days].some((d) => d > signedUp),
       internal,
@@ -157,6 +169,18 @@ export function buildUsageReport(input: {
   );
 }
 
+function lessonCell(
+  input: { lessons?: ReportLessons[]; lessonTotals?: Record<string, number> },
+  m: ReportMember,
+): string {
+  const total = input.lessonTotals?.[m.role];
+  if (!total) return "-";
+  const row = input.lessons?.find(
+    (l) => l.user_id === m.user_id && l.wedding_id === m.wedding_id,
+  );
+  return `${row?.done.length ?? 0}/${total}`;
+}
+
 /** Plain-text table for the terminal. */
 export function formatUsageReport(rows: UsageRow[]): string {
   if (rows.length === 0) return "No pilot users yet.";
@@ -169,6 +193,7 @@ export function formatUsageReport(rows: UsageRow[]): string {
     "Days",
     "Pages",
     "Edits",
+    "Lessons",
     "Last seen",
     "Came back",
   ];
@@ -181,6 +206,7 @@ export function formatUsageReport(rows: UsageRow[]): string {
     String(r.daysActive),
     String(r.pageViews),
     String(r.edits),
+    r.lessons,
     r.lastSeen ?? "never",
     r.cameBack ? "yes" : "no",
   ]);

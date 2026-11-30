@@ -16,6 +16,8 @@ import { HomeSection } from "@/components/wedding/sections/home";
 import { RegistrySection } from "@/components/wedding/sections/registry";
 import { TeamSection } from "@/components/wedding/sections/team";
 import { VisitRecorder } from "@/components/wedding/visit-recorder";
+import { GuidedLessons } from "@/components/wedding/getting-started";
+import { getGettingStarted } from "@/lib/db/getting-started";
 import { ACTIVE_WEDDING_COOKIE } from "@/lib/active-wedding";
 import { isPlatformAdmin } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/db/auth";
@@ -92,6 +94,10 @@ async function SectionWorkspace({
     updated_at: new Date().toISOString(),
   };
 
+  // Guided first steps (spec 006). Not for the platform admin's stand-in membership.
+  const gettingStarted = realMe
+    ? await getGettingStarted(db, wedding.id, user.id)
+    : null;
   const timeZone = await viewerTimeZone();
   const ctx: WeddingContext = {
     db,
@@ -133,8 +139,20 @@ async function SectionWorkspace({
         userName: me.display_name,
       }}
     >
-      {content[activeSection]}
+      {/* data-tour-section tells the guided lessons this section's content has rendered. */}
+      <div data-tour-section={activeSection}>{content[activeSection]}</div>
       <AssistantChat weddingId={wedding.id} />
+      {gettingStarted && (
+        <GuidedLessons
+          weddingId={wedding.id}
+          role={me.role}
+          firstName={me.display_name.split(" ")[0] || "there"}
+          coupleTitle={weddingTitle(wedding)}
+          section={activeSection}
+          welcomed={gettingStarted.welcomed_at !== null}
+          done={gettingStarted.done}
+        />
+      )}
       <VisitRecorder weddingId={wedding.id} section={activeSection} />
     </WorkspaceShell>
   );
