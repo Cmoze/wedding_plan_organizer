@@ -1,5 +1,7 @@
 import { createAdminClient } from "@/lib/db/supabase/admin";
+import { setSendStatus } from "@/lib/db/email-sends";
 import {
+  deleteEmailAttachments,
   findEmailCopy,
   saveInboundEmail,
   uploadEmailAttachment,
@@ -23,7 +25,9 @@ import { verifyWebhook } from "@/lib/email/verify-webhook";
 const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
 
 /**
- * Resend `email.received` webhook. Uses the service-role client (bypasses RLS).
+ * Resend webhook: `email.received` saves the email to the wedding's Inbox; `email.bounced` and
+ * `email.complained` mark the matching email_sends row (a bounce blocks that address for the
+ * wedding, a spam report pauses its sending). Uses the service-role client (bypasses RLS).
  * Any non-2xx response makes Resend retry, so we only return errors for problems a
  * retry could fix; mail for an unknown inbox is acknowledged and dropped.
  */
@@ -52,6 +56,19 @@ export async function POST(request: Request) {
   }
 
   const event = JSON.parse(rawBody) as ReceivedEmailEvent;
+  if (event.type === "email.bounced" || event.type === "email.complained") {
+    const status = event.type === "email.bounced" ? "bounced" : "complained";
+    const changed = await setSendStatus(
+      createAdminClient(),
+      event.data.email_id,
+      status,
+    );
+    if (status === "complained")
+      console.warn(
+        `inbound-email: spam report on ${event.data.email_id}; sending paused for its wedding`,
+      );
+    return Response.json({ status, matched: changed });
+  }
   if (event.type !== "email.received") {
     return Response.json({ ignored: event.type });
   }
@@ -130,6 +147,9 @@ export async function POST(request: Request) {
     to_address: inbox.address,
     attachments: paths,
   });
+
+  // Another delivery of this message was saved first: its files are already stored.
+  if (!saved && paths.length) await deleteEmailAttachments(db, paths);
 
   return Response.json({ id: saved?.id ?? null, duplicate: saved === null });
 }

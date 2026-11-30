@@ -165,6 +165,14 @@ export async function uploadEmailAttachment(
   return path;
 }
 
+/** For the webhook: removes files stored for an email that turned out to be a duplicate. */
+export async function deleteEmailAttachments(
+  adminDb: Db,
+  paths: string[],
+): Promise<void> {
+  unwrap(await adminDb.storage.from(EMAIL_ATTACHMENTS_BUCKET).remove(paths));
+}
+
 export async function getEmailAttachmentUrl(
   db: Db,
   path: string,

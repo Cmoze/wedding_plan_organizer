@@ -9,13 +9,19 @@ const mocks = vi.hoisted(() => ({
   getReceivedEmail: vi.fn(),
   listReceivedAttachments: vi.fn(),
   downloadAttachment: vi.fn(),
+  setSendStatus: vi.fn(),
+  deleteEmailAttachments: vi.fn(),
 }));
 
 vi.mock("@/lib/db/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 vi.mock("@/lib/db/weddings", () => ({
   getWeddingByEmailSlug: mocks.getWeddingByEmailSlug,
 }));
+vi.mock("@/lib/db/email-sends", () => ({
+  setSendStatus: mocks.setSendStatus,
+}));
 vi.mock("@/lib/db/emails", () => ({
+  deleteEmailAttachments: mocks.deleteEmailAttachments,
   findEmailCopy: mocks.findEmailCopy,
   saveInboundEmail: mocks.saveInboundEmail,
   uploadEmailAttachment: mocks.uploadEmailAttachment,
@@ -243,6 +249,59 @@ describe("POST /api/inbound-email", () => {
     ]);
     expect(mocks.uploadEmailAttachment).toHaveBeenCalledTimes(1);
     expect(mocks.saveInboundEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("removes stored files when another delivery was saved first", async () => {
+    mocks.listReceivedAttachments.mockResolvedValue([
+      {
+        id: "att_1",
+        filename: "quote.pdf",
+        size: 100,
+        content_type: "application/pdf",
+        content_disposition: "attachment",
+        download_url: "https://example.com/1",
+      },
+    ]);
+    mocks.downloadAttachment.mockResolvedValue(new ArrayBuffer(1));
+    mocks.uploadEmailAttachment.mockResolvedValue("wedding-1/x-quote.pdf");
+    mocks.saveInboundEmail.mockResolvedValue(null);
+    const res = await POST(request({ to: [`maya-jordan@${NEW}`] }));
+    expect(await res.json()).toEqual({ id: null, duplicate: true });
+    expect(mocks.deleteEmailAttachments).toHaveBeenCalledWith(
+      expect.anything(),
+      ["wedding-1/x-quote.pdf"],
+    );
+  });
+
+  it.each([
+    ["email.bounced", "bounced"],
+    ["email.complained", "complained"],
+  ])("marks the send on %s", async (type, status) => {
+    mocks.setSendStatus.mockResolvedValue(true);
+    const res = await POST(
+      request({ email_id: "re_123", to: ["aunt.linda@example.com"] }, type),
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ status, matched: true });
+    expect(mocks.setSendStatus).toHaveBeenCalledWith(
+      expect.anything(),
+      "re_123",
+      status,
+    );
+    expect(mocks.getReceivedEmail).not.toHaveBeenCalled();
+    expect(mocks.saveInboundEmail).not.toHaveBeenCalled();
+  });
+
+  it("answers 200 to a bounce for an email it didn't send", async () => {
+    mocks.setSendStatus.mockResolvedValue(false);
+    const res = await POST(request({ email_id: "re_other" }, "email.bounced"));
+    expect(res.status).toBe(200);
+  });
+
+  it("ignores other event types", async () => {
+    const res = await POST(request({}, "email.delivered"));
+    expect(await res.json()).toEqual({ ignored: "email.delivered" });
+    expect(mocks.setSendStatus).not.toHaveBeenCalled();
   });
 
   it("keeps working with only the old single-domain setup", async () => {
