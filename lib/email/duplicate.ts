@@ -3,6 +3,9 @@
  * reach us as two separate deliveries with two Resend ids. We don't store the Message-ID yet,
  * so a copy is recognised by its content: same sender, subject and body, received within a
  * few minutes of each other.
+ *
+ * Temporary until spec 004 step 4 adds `message_id` to `emails`; then match on that instead.
+ * Known limit: an identical email sent twice on purpose within the window shows once.
  */
 export const COPY_WINDOW_MS = 10 * 60 * 1000;
 
