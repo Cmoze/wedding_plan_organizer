@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isCopyOf, type EmailContent } from "@/lib/email/duplicate";
+import {
+  attachmentNameFromPath,
+  isCopyOf,
+  storedAttachmentName,
+  type EmailContent,
+} from "@/lib/email/duplicate";
 
 const original: EmailContent = {
   from_address: "hello@bloomflorals.example",
@@ -7,6 +12,7 @@ const original: EmailContent = {
   body_text: "Hi Maya, the quote is attached.",
   body_html: "<p>Hi Maya, the quote is attached.</p>",
   received_at: "2026-11-30T16:00:00Z",
+  attachment_names: ["quote.pdf"],
 };
 
 describe("isCopyOf", () => {
@@ -29,6 +35,15 @@ describe("isCopyOf", () => {
     ).toBe(true);
   });
 
+  it("ignores the order of attachments", () => {
+    expect(
+      isCopyOf(
+        { ...original, attachment_names: ["a.pdf", "b.pdf"] },
+        { ...original, attachment_names: ["b.pdf", "a.pdf"] },
+      ),
+    ).toBe(true);
+  });
+
   it("keeps a second email with a different body", () => {
     expect(
       isCopyOf(original, {
@@ -36,6 +51,42 @@ describe("isCopyOf", () => {
         body_text: "Sorry, forgot the attachment.",
       }),
     ).toBe(false);
+  });
+
+  it("keeps a resend with a different attachment", () => {
+    expect(
+      isCopyOf(original, {
+        ...original,
+        attachment_names: ["quote-corrected.pdf"],
+      }),
+    ).toBe(false);
+    expect(isCopyOf(original, { ...original, attachment_names: [] })).toBe(
+      false,
+    );
+  });
+
+  it("keeps a second email with the same empty subject and body but a different attachment", () => {
+    const photo: EmailContent = {
+      ...original,
+      subject: "",
+      body_text: null,
+      body_html: "",
+      attachment_names: ["image0.jpeg"],
+    };
+    expect(
+      isCopyOf(photo, { ...photo, attachment_names: ["image1.jpeg"] }),
+    ).toBe(false);
+  });
+
+  it("never treats an email with no subject and no text as a copy, even with the same file name", () => {
+    const photo: EmailContent = {
+      ...original,
+      subject: " ",
+      body_text: "",
+      body_html: null,
+      attachment_names: ["image0.jpeg"],
+    };
+    expect(isCopyOf(photo, { ...photo })).toBe(false);
   });
 
   it("keeps a different sender or subject", () => {
@@ -47,9 +98,30 @@ describe("isCopyOf", () => {
     );
   });
 
-  it("keeps the same email sent again much later", () => {
+  it("matches up to two minutes apart and keeps anything later", () => {
     expect(
-      isCopyOf(original, { ...original, received_at: "2026-11-30T16:30:00Z" }),
+      isCopyOf(original, { ...original, received_at: "2026-11-30T16:02:00Z" }),
+    ).toBe(true);
+    expect(
+      isCopyOf(original, { ...original, received_at: "2026-11-30T16:02:01Z" }),
     ).toBe(false);
+  });
+});
+
+describe("attachment names", () => {
+  it("cleans a name the way it is stored", () => {
+    expect(storedAttachmentName("Quote (final) v2.pdf")).toBe(
+      "Quote_final_v2.pdf",
+    );
+    expect(storedAttachmentName("///")).toBe("_");
+    expect(storedAttachmentName("")).toBe("attachment");
+  });
+
+  it("reads the name back out of a stored path", () => {
+    expect(
+      attachmentNameFromPath(
+        "4f0c2c1e-1111-4222-8333-944455556666/0b9e2a52-6f0d-4b8e-9d55-2a1f0c3e4d5f-Quote_final.pdf",
+      ),
+    ).toBe("Quote_final.pdf");
   });
 });

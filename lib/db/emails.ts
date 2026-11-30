@@ -5,8 +5,10 @@ import {
   type TablesInsert,
 } from "@/lib/db/shared";
 import {
+  attachmentNameFromPath,
   COPY_WINDOW_MS,
   isCopyOf,
+  storedAttachmentName,
   type EmailContent,
 } from "@/lib/email/duplicate";
 
@@ -105,7 +107,9 @@ export async function findEmailCopy(
   const rows = unwrap(
     await adminDb
       .from("emails")
-      .select("id, from_address, subject, body_text, body_html, received_at")
+      .select(
+        "id, from_address, subject, body_text, body_html, received_at, attachments",
+      )
       .eq("wedding_id", weddingId)
       // parseAddress lowercases addresses before they're saved.
       .eq("from_address", email.from_address.toLowerCase())
@@ -113,7 +117,20 @@ export async function findEmailCopy(
       .gte("received_at", new Date(at - COPY_WINDOW_MS).toISOString())
       .lte("received_at", new Date(at + COPY_WINDOW_MS).toISOString()),
   );
-  const copy = rows.find((row) => isCopyOf(row, email));
+  const copy = rows.find((row) =>
+    isCopyOf(
+      {
+        ...row,
+        attachment_names: (Array.isArray(row.attachments)
+          ? row.attachments
+          : []
+        )
+          .filter((path): path is string => typeof path === "string")
+          .map(attachmentNameFromPath),
+      },
+      email,
+    ),
+  );
   return copy ? { id: copy.id } : null;
 }
 
@@ -125,8 +142,7 @@ export async function uploadEmailAttachment(
   data: Blob | ArrayBuffer,
   contentType?: string,
 ): Promise<string> {
-  const safeName =
-    fileName.replace(/[^\w.-]+/g, "_").slice(-100) || "attachment";
+  const safeName = storedAttachmentName(fileName);
   const path = `${weddingId}/${crypto.randomUUID()}-${safeName}`;
   unwrap(
     await adminDb.storage

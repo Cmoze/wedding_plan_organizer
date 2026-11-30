@@ -163,11 +163,49 @@ describe("POST /api/inbound-email", () => {
         body_text: "Hi Maya, the quote is attached.",
         body_html: null,
         received_at: "2026-11-30T16:00:00Z",
+        attachment_names: ["quote.pdf"],
       },
     );
     expect(mocks.downloadAttachment).not.toHaveBeenCalled();
     expect(mocks.uploadEmailAttachment).not.toHaveBeenCalled();
     expect(mocks.saveInboundEmail).not.toHaveBeenCalled();
+  });
+
+  it("compares only the attachments it would store, by their stored names", async () => {
+    mocks.listReceivedAttachments.mockResolvedValue([
+      {
+        id: "att_1",
+        filename: "Quote (final).pdf",
+        size: 100,
+        content_type: "application/pdf",
+        content_disposition: "attachment",
+        download_url: "https://example.com/1",
+      },
+      {
+        id: "att_2",
+        filename: "logo.png",
+        size: 100,
+        content_type: "image/png",
+        content_disposition: "inline",
+        download_url: "https://example.com/2",
+      },
+      {
+        id: "att_3",
+        filename: "huge.mov",
+        size: 26 * 1024 * 1024,
+        content_type: "video/quicktime",
+        content_disposition: "attachment",
+        download_url: "https://example.com/3",
+      },
+    ]);
+    mocks.downloadAttachment.mockResolvedValue(new ArrayBuffer(1));
+    mocks.uploadEmailAttachment.mockResolvedValue("w/x-Quote_final_.pdf");
+    await POST(request({ to: [`maya-jordan@${NEW}`] }));
+    expect(mocks.findEmailCopy.mock.calls[0][2].attachment_names).toEqual([
+      "Quote_final_.pdf",
+    ]);
+    expect(mocks.uploadEmailAttachment).toHaveBeenCalledTimes(1);
+    expect(mocks.saveInboundEmail).toHaveBeenCalledTimes(1);
   });
 
   it("keeps working with only the old single-domain setup", async () => {

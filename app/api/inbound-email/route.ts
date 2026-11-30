@@ -7,6 +7,7 @@ import {
 import { getWeddingByEmailSlug } from "@/lib/db/weddings";
 import { findInboxAddress, parseAddress } from "@/lib/email/address";
 import { getInboxDomains } from "@/lib/email/domains";
+import { storedAttachmentName } from "@/lib/email/duplicate";
 import {
   downloadAttachment,
   getReceivedEmail,
@@ -74,6 +75,18 @@ export async function POST(request: Request) {
     listReceivedAttachments(data.email_id),
   ]);
 
+  // Inline images are already embedded in the HTML body as data URIs.
+  const toStore = attachments.filter((attachment) => {
+    if (attachment.content_disposition === "inline") return false;
+    if (attachment.size > MAX_ATTACHMENT_BYTES) {
+      console.warn(
+        `inbound-email: skipping ${attachment.filename} (${attachment.size} bytes)`,
+      );
+      return false;
+    }
+    return true;
+  });
+
   const from = parseAddress(email.from || data.from);
   const content = {
     from_address: from.address,
@@ -84,19 +97,14 @@ export async function POST(request: Request) {
   };
 
   // Sent to this wedding on both domains and delivered twice: keep the first copy only.
-  const copy = await findEmailCopy(db, wedding.id, content);
+  const copy = await findEmailCopy(db, wedding.id, {
+    ...content,
+    attachment_names: toStore.map((a) => storedAttachmentName(a.filename)),
+  });
   if (copy) return Response.json({ id: copy.id, duplicate: true });
 
-  // Inline images are already embedded in the HTML body as data URIs.
   const paths: string[] = [];
-  for (const attachment of attachments) {
-    if (attachment.content_disposition === "inline") continue;
-    if (attachment.size > MAX_ATTACHMENT_BYTES) {
-      console.warn(
-        `inbound-email: skipping ${attachment.filename} (${attachment.size} bytes)`,
-      );
-      continue;
-    }
+  for (const attachment of toStore) {
     const file = await downloadAttachment(attachment);
     paths.push(
       await uploadEmailAttachment(
