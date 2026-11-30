@@ -4,6 +4,11 @@ import {
   type Tables,
   type TablesInsert,
 } from "@/lib/db/shared";
+import {
+  COPY_WINDOW_MS,
+  isCopyOf,
+  type EmailContent,
+} from "@/lib/email/duplicate";
 
 export const EMAIL_ATTACHMENTS_BUCKET = "email-attachments";
 
@@ -84,6 +89,32 @@ export async function saveInboundEmail(
       .select(),
   );
   return rows[0] ?? null;
+}
+
+/**
+ * For the inbound email webhook only, with the admin client: an email already saved for this
+ * wedding that is the same message delivered again (e.g. once per inbox domain), or null.
+ */
+export async function findEmailCopy(
+  adminDb: Db,
+  weddingId: string,
+  email: EmailContent,
+): Promise<Pick<Email, "id"> | null> {
+  const at = Date.parse(email.received_at);
+  if (!Number.isFinite(at)) return null;
+  const rows = unwrap(
+    await adminDb
+      .from("emails")
+      .select("id, from_address, subject, body_text, body_html, received_at")
+      .eq("wedding_id", weddingId)
+      // parseAddress lowercases addresses before they're saved.
+      .eq("from_address", email.from_address.toLowerCase())
+      .eq("subject", email.subject)
+      .gte("received_at", new Date(at - COPY_WINDOW_MS).toISOString())
+      .lte("received_at", new Date(at + COPY_WINDOW_MS).toISOString()),
+  );
+  const copy = rows.find((row) => isCopyOf(row, email));
+  return copy ? { id: copy.id } : null;
 }
 
 /** For the webhook: stores an attachment and returns its path for `emails.attachments`. */
