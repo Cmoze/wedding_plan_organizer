@@ -1,6 +1,6 @@
 # Spec 005: Usage tracking for the pilot
 
-**Status:** In progress. Built and checked locally 2026-11-30; not on the live site yet.
+**Status:** Shipped 2026-11-30 (commit 9326099).
 **Date:** 2026-11-30
 
 ## Progress
@@ -15,6 +15,9 @@
 - **Checked locally (port 3001, demo helper):** signing in and opening sections kept one visit
   and added each section; a menu click adds 1 page view. A full reload in `next dev` adds 2,
   because React runs effects twice in development; production adds 1.
+- **Checked on the live site (2026-11-30, builder's account, Maya & Jordan):** loading Tasks,
+  then clicking Guests, made one visit with 2 page views and both sections, America/Denver, no
+  console errors. A full load counts once in production, as expected.
 - **Report:** `npm run usage` already lists 10 non-internal people (Sprint 4–5 testers and
   hackathon weddings) at 0 visits. Use `--since <pilot start>` to see only pilot sign-ups.
 
@@ -61,11 +64,12 @@ Sprint 6 plan's "sign in again at a different time" was trying to measure.
 ## Definition of done
 
 - [x] Migration adds `usage_visits` and `record_visit`; types regenerated.
-- [ ] Opening the live site signed in adds a visit; moving between sections within 30 minutes
+- [x] Opening the live site signed in adds a visit; moving between sections within 30 minutes
       updates that same visit (page count and sections), not a new one.
 - [x] A signed-in user can't read or write `usage_visits` directly (checked in `npm run test:db`).
 - [x] Page loads are no slower: the page doesn't wait for the write.
-- [ ] `npm run usage` shows the builder's test account with its visits.
+- [x] `npm run usage` shows visits (checked with `--all`: demo helper locally, builder's account
+      on the live site).
 - [ ] Shipped before the first pilot couple signs up, so every pilot visit is counted.
 - [ ] How we'll know it's used: the builder runs `npm run usage` at the end of each pilot day.
 
