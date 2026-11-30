@@ -800,8 +800,11 @@ export function LockedTaskCheckbox({
   reason: string;
 }) {
   const [open, setOpen] = useState(false);
+  // The reason shows as its own line at the bottom of the task row (the row wraps, so it takes
+  // a full-width line of its own), pushing the rows below down. It used to float over the next
+  // row and cover its title (Sprint 5 grade, spec 002 row 3).
   return (
-    <span className="relative">
+    <>
       <button
         type="button"
         role="checkbox"
@@ -822,12 +825,12 @@ export function LockedTaskCheckbox({
       {open && (
         <span
           role="status"
-          className="absolute top-12 left-0 z-10 w-64 rounded-xl border border-[#eadfe2] bg-white p-3 text-sm leading-5 text-[#4b2734] shadow-lg"
+          className="order-last basis-full rounded-xl border border-[#eadfe2] bg-[#fffaf8] px-3 py-2 text-sm leading-5 text-[#4b2734]"
         >
           {reason}
         </span>
       )}
-    </span>
+    </>
   );
 }
 

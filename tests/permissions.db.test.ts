@@ -24,7 +24,13 @@ import {
 } from "@/lib/db/email-sends";
 import { sendInviteEmail, type EmailSender } from "@/lib/email/send-invite";
 import { sendNewEmail, sendReplyEmail } from "@/lib/email/send-new-email";
-import { addGuest, getGuestList, removeGuest } from "@/lib/db/guests";
+import {
+  addFamily,
+  addGuest,
+  deleteHousehold,
+  getGuestList,
+  removeGuest,
+} from "@/lib/db/guests";
 import {
   IDEA_PHOTOS_BUCKET,
   createIdeaBoard,
@@ -218,6 +224,16 @@ describe.skipIf(!process.env.RUN_DB_TESTS)(
     });
 
     describe("helper", () => {
+      it("can't add a family, and nothing is left behind", async () => {
+        const before = (await getGuestList(helper, weddingId)).length;
+        await expect(
+          addFamily(helper, weddingId, { name: "The Helperfam family" }, [
+            { first_name: "Ana", last_name: "Helperfam" },
+          ]),
+        ).rejects.toThrow();
+        expect(await getGuestList(helper, weddingId)).toHaveLength(before);
+      });
+
       it("can read the wedding", async () => {
         expect((await getMyMembership(helper, weddingId))?.role).toBe("helper");
         expect((await getTasks(helper, weddingId)).length).toBeGreaterThan(40);
@@ -395,6 +411,54 @@ describe.skipIf(!process.env.RUN_DB_TESTS)(
         });
         await removeGuest(planner, sam.id);
         expect(await household()).toBeUndefined();
+      });
+
+      it("adds a whole family as one invitation (spec 002 row 8)", async () => {
+        const family = await addFamily(
+          planner,
+          weddingId,
+          { name: "The Testfamily family" },
+          [
+            { first_name: "Maria", last_name: "Testfamily" },
+            { first_name: "Daniel", last_name: "Testfamily" },
+            { first_name: "Sofia", last_name: "Testfamily" },
+          ],
+        );
+        const saved = (await getGuestList(planner, weddingId)).find(
+          (h) => h.id === family.id,
+        );
+        expect(saved?.name).toBe("The Testfamily family");
+        expect(saved?.guests.map((g) => g.first_name).sort()).toEqual([
+          "Daniel",
+          "Maria",
+          "Sofia",
+        ]);
+        // Everyone in the family is on the same invitation.
+        expect(saved?.guests.every((g) => g.household_id === family.id)).toBe(
+          true,
+        );
+        await deleteHousehold(planner, family.id);
+        expect(
+          (await getGuestList(planner, weddingId)).some(
+            (h) => h.id === family.id,
+          ),
+        ).toBe(false);
+      });
+
+      it("leaves no empty invitation behind when a family can't be saved", async () => {
+        const before = (await getGuestList(planner, weddingId)).length;
+        await expect(
+          addFamily(planner, weddingId, { name: "The Brokenfam family" }, [
+            { first_name: "Ok", last_name: "Brokenfam" },
+            // A guest needs a first name; the database refuses the whole insert.
+            { first_name: null as unknown as string, last_name: "Brokenfam" },
+          ]),
+        ).rejects.toThrow();
+        const after = await getGuestList(planner, weddingId);
+        expect(after.some((h) => h.name === "The Brokenfam family")).toBe(
+          false,
+        );
+        expect(after).toHaveLength(before);
       });
 
       it("saves 'Set the overall budget' as the total budget, not an expense", async () => {

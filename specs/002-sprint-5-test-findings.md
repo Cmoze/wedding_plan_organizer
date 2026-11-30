@@ -154,6 +154,23 @@ Checked on https://togetherwedding.vercel.app, in the role named.
 | 12 | Live since Sprint 4 | 2026-11-20, every main page signed in, plus About, Log in, Sign up, Find an event | Pass. No "family and friends" in the code or on any page. "Family" appears only on Guests as one option ("a whole family", "a family or group", "a family or couple"). Registry's empty state said "so guests and family can find them all here"; reworded 2026-11-20 to "so guests can find them all here". |
 | Builder checks | Sprint 5 | Reported by the builder 2026-11-24; date, device and timings not recorded | Pass. **Row 8:** someone who hadn't seen the app added three people as one household without help (the in-person test). **Helper view:** the helper-view checks (rows 3, 8, 9) done. **Row 6b:** the couple accepted the invite on a planner-created wedding and has full control. **`/about`:** "Get started" works for a signed-in person with no wedding. **Test data:** the cleanup list below is done. |
 
+### Gaps the Sprint 5 grade named (2026-11-30)
+
+The Sprint 5 grade (−1 on Output) named three gaps still open here. Two are fixed; one is
+carried over on purpose.
+
+- **Row 3 note covered the next task's title: fixed 2026-11-30.** The reason for a locked
+  checkbox now opens as its own full-width line at the bottom of that task's row, pushing the
+  rows below down, instead of floating over the next row (`LockedTaskCheckbox` in
+  `components/wedding/client-forms.tsx`).
+- **No database test for adding a family (row 8): added 2026-11-30.** `npm run test:db` now
+  checks that a planner's family of three saves as one invitation with all three people, that a
+  family with a bad entry leaves no empty invitation behind, and that a helper can't add a family
+  (32/32).
+- **A planner who creates a wedding the couple never joins can't delete it: carried over.**
+  Still open; not part of this fix. It needs a decision on who may delete a wedding with no
+  couple.
+
 ### Noticed while checking (not yet scheduled)
 
 - **Show password on Log in (builder, 2026-11-20):** add a show/hide toggle to the password
