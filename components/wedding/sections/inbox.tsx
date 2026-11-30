@@ -25,6 +25,7 @@ import {
   type Email,
 } from "@/lib/db/emails";
 import { cleanEmailText } from "@/lib/email/display";
+import { weddingInboxAddress } from "@/lib/email/domains";
 
 export async function InboxSection({
   ctx,
@@ -33,7 +34,7 @@ export async function InboxSection({
   ctx: WeddingContext;
   emailId?: string;
 }) {
-  const address = inboxAddress(ctx);
+  const address = weddingInboxAddress(ctx.wedding.email_slug);
   if (emailId) {
     const email = await getEmail(ctx.db, emailId).catch(() => null);
     if (email && email.wedding_id === ctx.wedding.id)
@@ -271,9 +272,4 @@ function ForwardingCard({ address }: { address: string | null }) {
       )}
     </Card>
   );
-}
-
-function inboxAddress(ctx: WeddingContext): string | null {
-  const domain = process.env.INBOUND_EMAIL_DOMAIN?.trim();
-  return domain ? `${ctx.wedding.email_slug}@${domain}` : null;
 }

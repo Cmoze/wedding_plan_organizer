@@ -1,7 +1,12 @@
 import { createAdminClient } from "@/lib/db/supabase/admin";
-import { saveInboundEmail, uploadEmailAttachment } from "@/lib/db/emails";
+import {
+  findEmailCopy,
+  saveInboundEmail,
+  uploadEmailAttachment,
+} from "@/lib/db/emails";
 import { getWeddingByEmailSlug } from "@/lib/db/weddings";
 import { findInboxAddress, parseAddress } from "@/lib/email/address";
+import { getInboxDomains } from "@/lib/email/domains";
 import {
   downloadAttachment,
   getReceivedEmail,
@@ -20,8 +25,8 @@ const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
  */
 export async function POST(request: Request) {
   const secret = process.env.RESEND_WEBHOOK_SECRET;
-  const inboundDomain = process.env.INBOUND_EMAIL_DOMAIN;
-  if (!secret || !inboundDomain) {
+  const inboundDomains = getInboxDomains().all;
+  if (!secret || inboundDomains.length === 0) {
     console.error(
       "inbound-email: RESEND_WEBHOOK_SECRET or INBOUND_EMAIL_DOMAIN is not set",
     );
@@ -55,7 +60,7 @@ export async function POST(request: Request) {
       ...(data.bcc ?? []),
       ...(data.received_for ?? []),
     ],
-    inboundDomain,
+    inboundDomains,
   );
   const db = createAdminClient();
   const wedding = inbox ? await getWeddingByEmailSlug(db, inbox.slug) : null;
@@ -69,6 +74,19 @@ export async function POST(request: Request) {
     listReceivedAttachments(data.email_id),
   ]);
 
+  const from = parseAddress(email.from || data.from);
+  const content = {
+    from_address: from.address,
+    subject: email.subject ?? data.subject ?? "",
+    body_text: email.text,
+    body_html: email.html,
+    received_at: data.created_at,
+  };
+
+  // Sent to this wedding on both domains and delivered twice: keep the first copy only.
+  const copy = await findEmailCopy(db, wedding.id, content);
+  if (copy) return Response.json({ id: copy.id, duplicate: true });
+
   // Inline images are already embedded in the HTML body as data URIs.
   const paths: string[] = [];
   for (const attachment of attachments) {
@@ -79,30 +97,25 @@ export async function POST(request: Request) {
       );
       continue;
     }
-    const content = await downloadAttachment(attachment);
+    const file = await downloadAttachment(attachment);
     paths.push(
       await uploadEmailAttachment(
         db,
         wedding.id,
         attachment.filename,
-        content,
+        file,
         attachment.content_type,
       ),
     );
   }
 
-  const from = parseAddress(email.from || data.from);
   const saved = await saveInboundEmail(db, {
+    ...content,
     wedding_id: wedding.id,
     provider_message_id: data.email_id,
-    from_address: from.address,
     from_name: from.name,
     to_address: inbox.address,
-    subject: email.subject ?? data.subject ?? "",
-    body_text: email.text,
-    body_html: email.html,
     attachments: paths,
-    received_at: data.created_at,
   });
 
   return Response.json({ id: saved?.id ?? null, duplicate: saved === null });
