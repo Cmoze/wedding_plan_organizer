@@ -46,6 +46,17 @@ export async function createInvite(
   );
 }
 
+/** Couple/planner (RLS): one invite of theirs, or null if they can't see it. */
+export async function getInvite(
+  db: Db,
+  inviteId: string,
+): Promise<Invite | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(inviteId)) return null;
+  return unwrap(
+    await db.from("invites").select("*").eq("id", inviteId).maybeSingle(),
+  );
+}
+
 /** The link to share, e.g. inviteUrl(window.location.origin, invite.token). */
 export function inviteUrl(origin: string, token: string): string {
   return `${origin.replace(/\/$/, "")}/invite/${token}`;

@@ -76,3 +76,37 @@ export async function downloadAttachment(
   }
   return res.arrayBuffer();
 }
+
+export type OutgoingEmail = {
+  from: string;
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+};
+
+/**
+ * Sends one email through Resend and returns Resend's id (stored as email_sends.provider_id,
+ * so bounce and spam-report webhooks find the row). Throws on any failure, including Resend's
+ * own rate limit. Open and click tracking are off for the domain in Resend's settings.
+ */
+export async function sendEmail(email: OutgoingEmail): Promise<{ id: string }> {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) throw new Error("RESEND_API_KEY is not set");
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ ...email, to: [email.to] }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) {
+    throw new Error(`Resend send failed: ${res.status} ${await res.text()}`);
+  }
+  const { id } = (await res.json()) as { id?: string };
+  if (!id) throw new Error("Resend send returned no id");
+  return { id };
+}
