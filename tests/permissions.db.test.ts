@@ -42,6 +42,7 @@ import {
   getTasks,
   updateTask,
 } from "@/lib/db/tasks";
+import { recordVisit } from "@/lib/db/usage";
 import { createVendor, deleteVendor } from "@/lib/db/vendors";
 import {
   createWedding,
@@ -112,6 +113,42 @@ describe.skipIf(!process.env.RUN_DB_TESTS)(
 
     afterAll(async () => {
       if (outsiderId) await admin.auth.admin.deleteUser(outsiderId);
+    });
+
+    describe("usage visits (spec 005)", () => {
+      it("a member can record a visit but nobody can read or write the table directly", async () => {
+        await recordVisit(helper, {
+          weddingId,
+          section: "tasks",
+          timeZone: "America/Denver",
+        });
+        for (const db of [helper, couple, outsider, newClient()]) {
+          const { data } = await db.from("usage_visits").select("id");
+          expect(data ?? []).toEqual([]);
+        }
+        const { error } = await outsider
+          .from("usage_visits")
+          .insert({ user_id: outsiderId });
+        expect(error).not.toBeNull();
+        const helperId = (await getMyMembership(helper, weddingId))!.user_id;
+        const { data: rows } = await admin
+          .from("usage_visits")
+          .select("wedding_id, sections")
+          .eq("user_id", helperId)
+          .order("last_seen_at", { ascending: false })
+          .limit(1);
+        expect(rows?.[0]).toMatchObject({ wedding_id: weddingId });
+        expect(rows?.[0].sections).toContain("tasks");
+      });
+
+      it("drops a wedding the visitor doesn't belong to", async () => {
+        await recordVisit(outsider, { weddingId, section: "home" });
+        const { data } = await admin
+          .from("usage_visits")
+          .select("wedding_id")
+          .eq("user_id", outsiderId);
+        expect(data?.every((v) => v.wedding_id === null)).toBe(true);
+      });
     });
 
     describe("outsider (not a member)", () => {

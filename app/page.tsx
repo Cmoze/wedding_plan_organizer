@@ -15,6 +15,7 @@ import { InboxSection } from "@/components/wedding/sections/inbox";
 import { HomeSection } from "@/components/wedding/sections/home";
 import { RegistrySection } from "@/components/wedding/sections/registry";
 import { TeamSection } from "@/components/wedding/sections/team";
+import { VisitRecorder } from "@/components/wedding/visit-recorder";
 import { ACTIVE_WEDDING_COOKIE } from "@/lib/active-wedding";
 import { isPlatformAdmin } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/db/auth";
@@ -134,6 +135,7 @@ async function SectionWorkspace({
     >
       {content[activeSection]}
       <AssistantChat weddingId={wedding.id} />
+      <VisitRecorder weddingId={wedding.id} section={activeSection} />
     </WorkspaceShell>
   );
 }

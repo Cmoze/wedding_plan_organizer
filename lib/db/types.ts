@@ -882,6 +882,47 @@ export type Database = {
           },
         ];
       };
+      usage_visits: {
+        Row: {
+          id: string;
+          last_seen_at: string;
+          page_views: number;
+          sections: string[];
+          started_at: string;
+          time_zone: string | null;
+          user_id: string;
+          wedding_id: string | null;
+        };
+        Insert: {
+          id?: string;
+          last_seen_at?: string;
+          page_views?: number;
+          sections?: string[];
+          started_at?: string;
+          time_zone?: string | null;
+          user_id: string;
+          wedding_id?: string | null;
+        };
+        Update: {
+          id?: string;
+          last_seen_at?: string;
+          page_views?: number;
+          sections?: string[];
+          started_at?: string;
+          time_zone?: string | null;
+          user_id?: string;
+          wedding_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "usage_visits_wedding_id_fkey";
+            columns: ["wedding_id"];
+            isOneToOne: false;
+            referencedRelation: "weddings";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       vendors: {
         Row: {
           contact_name: string | null;
@@ -1055,6 +1096,10 @@ export type Database = {
           wedding_date: string;
           wedding_id: string;
         }[];
+      };
+      record_visit: {
+        Args: { _section?: string; _time_zone?: string; _wedding_id?: string };
+        Returns: undefined;
       };
     };
     Enums: {
