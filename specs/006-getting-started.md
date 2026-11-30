@@ -1,7 +1,36 @@
 # Spec 006: Guided first steps
 
-**Status:** Draft
+**Status:** In progress. Phase 1 built 2026-11-30 (commit 342cfd8); helper lessons checked
+locally; couple lessons and phone not checked yet; not on the live site.
 **Date:** 2026-11-30
+
+## Progress
+
+- **2026-11-30, built:** migration `20261130120000_getting_started.sql` (applied to the dev
+  project), lessons as data in `lib/getting-started.ts`, the coach, welcome card and Home card
+  in `components/wedding/getting-started.tsx`, `data-tour` hooks in Tasks, the invite form and
+  Piper. `npm run usage` has a Lessons column. `check.sh` passes; `npm run test:db` 29/29
+  (two new checks: own row only).
+- **Checked locally (port 3002, demo helper Sam):** welcome card → Tasks with "Assigned to me"
+  lit → the list switched to Sam's to-dos → checking one off (through the app's own confirm
+  dialog) moved on only after the save → Piper answered a starter question with no change
+  offered, so "Yes, do it" was skipped → Home's card ticked off each lesson and went away.
+- **Changed from the draft:**
+  - "Do it for me" is **Skip this step**: the coach can't save real changes for someone.
+  - Helpers' "leave a note" step is out: helpers have no way to add notes to a task yet.
+  - The coach shows "Step 2", not "Step 2 of 3": some steps only appear depending on the page.
+- **Next (agreed 2026-11-30):** after this ships, invites send themselves from the wedding's
+  address (added to spec 004 as an early step). Then the Invite lesson drops its "press send in
+  your email app" step.
+
+## Test data to clean up
+
+- Demo wedding (Maya & Jordan): Sam's "Reserve hotel room blocks for guests" was checked off and
+  reopened; it's now **To do**, was **In progress**. Sam's `getting_started` row says both
+  lessons are done, so the demo helper won't see the welcome card again until it's deleted
+  (agents were blocked from deleting it).
+- Coming: test account `test-pilot-couple@example.test`, wedding "Test Pilot & Test Partner",
+  and an invite to `test-pilot-helper@example.test`.
 **Decision:** `decisions/003-guided-lessons-for-first-sign-in.md`
 **Mockup:** `design/mockups/006-guided-lessons.html` (open from a local server, for example
 `python3 -m http.server` in the repo root, so Piper's picture loads)
