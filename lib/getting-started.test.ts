@@ -54,4 +54,27 @@ describe("guided lessons (spec 006)", () => {
       for (const lesson of lessonsFor(role))
         expect(lesson.id).toMatch(/^[a-z-]{1,32}$/);
   });
+
+  it("has the invite lesson confirm the send, never ask them to press send (spec 004, AC25)", () => {
+    const invite = lessonsFor("couple").find((l) => l.id === "invite")!;
+    const words = JSON.stringify(invite);
+    expect(words).not.toMatch(/email app|Press send|I sent it|invite-ready/);
+    expect(invite.steps[0].until).toEqual({
+      appear: '[data-tour="invite-sent"], [data-tour="invite-not-sent"]',
+    });
+    const [, sent, notSent] = invite.steps;
+    expect(sent).toMatchObject({
+      onlyIf: '[data-tour="invite-sent"]',
+      title: "Your invite is on its way",
+      button: "Got it",
+    });
+    expect(sent.body).toContain("Copy link");
+    // A failed send never claims it was sent.
+    expect(notSent).toMatchObject({
+      onlyIf: '[data-tour="invite-not-sent"]',
+      title: "Text them the link instead",
+    });
+    expect(notSent.body).not.toMatch(/on its way|emailed it/);
+    expect(invite.done).not.toMatch(/on its way/);
+  });
 });

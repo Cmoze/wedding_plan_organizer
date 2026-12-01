@@ -24,7 +24,7 @@ export type LessonStep = {
   body: string;
   /** Moves on when this happens. Without it, the step has a `button` to move on. */
   until?: Until;
-  /** For steps that finish outside Together (sending an email): a button that moves on. */
+  /** A button that moves on, for steps with nothing to wait for. */
   button?: string;
   /** Skip the step when this selector matches something. */
   skipIf?: string;
@@ -49,6 +49,9 @@ export type Lesson = {
 const ROW = '[data-tour="task-row"]';
 const OPEN_ROW = `${ROW}[data-open="true"]`;
 
+const INVITE_SENT = '[data-tour="invite-sent"]';
+const INVITE_NOT_SENT = '[data-tour="invite-not-sent"]';
+
 const INVITE: Lesson = {
   id: "invite",
   name: "Invite someone helping you",
@@ -59,17 +62,26 @@ const INVITE: Lesson = {
     {
       target: '[data-tour="invite-form"]',
       title: "Bring in your people",
-      body: "Type the email of someone helping you, like a parent, a friend, or your planner, and choose what they can do. Then tap Invite.",
-      until: { appear: '[data-tour="invite-ready"]' },
+      body: "Type the email of someone helping you, like a parent, a friend, or your planner, and choose what they can do. Then tap Invite, and we'll email it for you.",
+      // Either result panel: a refused address shows neither, so the step stays.
+      until: { appear: `${INVITE_SENT}, ${INVITE_NOT_SENT}` },
     },
     {
-      target: '[data-tour="invite-ready"]',
-      title: "Send it from your email",
-      body: "Your email app opened with the invite written for you. Press send there. Or copy the link and text it to them.",
-      button: "I sent it",
+      target: INVITE_SENT,
+      onlyIf: INVITE_SENT,
+      title: "Your invite is on its way",
+      body: "We emailed it from your wedding address, so if they reply, it lands in your Inbox. Want to text it too? Tap Copy link.",
+      button: "Got it",
+    },
+    {
+      target: INVITE_NOT_SENT,
+      onlyIf: INVITE_NOT_SENT,
+      title: "Text them the link instead",
+      body: "Your invite is saved, but the email didn't go out. Tap Copy link and text it to them. You can try Send again later, under Waiting to join.",
+      button: "Got it",
     },
   ],
-  done: "Your invite is on its way. You'll see them on Team as soon as they join.",
+  done: "You've invited your first person. You'll see them on Team as soon as they join.",
 };
 
 const CHECKLIST: Lesson = {
