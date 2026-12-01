@@ -45,7 +45,7 @@ export async function InboxSection({
 
   return (
     <div className="mt-10 space-y-6">
-      <ForwardingCard address={address} />
+      <ForwardingCard address={address} canEdit={ctx.canEdit} />
 
       {emails.length === 0 ? (
         <EmptyState title="No emails yet">
@@ -239,7 +239,14 @@ function EmailBody({ email }: { email: Email }) {
   return <p className="text-base text-[#806c74]">This email has no text.</p>;
 }
 
-function ForwardingCard({ address }: { address: string | null }) {
+function ForwardingCard({
+  address,
+  canEdit,
+}: {
+  address: string | null;
+  canEdit: boolean;
+}) {
+  const at = address?.lastIndexOf("@") ?? -1;
   return (
     <Card className="bg-[#f6f7f1]">
       <CardTitle>Your wedding email address</CardTitle>
@@ -250,10 +257,21 @@ function ForwardingCard({ address }: { address: string | null }) {
             Forward registry &quot;someone bought you a gift&quot; emails too,
             and Piper can add them to your gift list. Everyone on your wedding
             team will see them in this inbox.
+            {canEdit &&
+              " When someone replies to an invite you sent from Team, their reply shows up here too."}
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            <code className="rounded-xl border border-[#ddcbd1] bg-white px-4 py-3 text-lg font-semibold break-all text-[#35151f]">
-              {address}
+            <code className="rounded-xl border border-[#ddcbd1] bg-white px-4 py-3 text-lg font-semibold wrap-anywhere text-[#35151f]">
+              {/* Wraps at the "@" on a phone: "maya-jordan" / "@mail.togetherwed.com". */}
+              {at > 0 ? (
+                <>
+                  {address.slice(0, at)}
+                  <wbr />
+                  {address.slice(at)}
+                </>
+              ) : (
+                address
+              )}
             </code>
             <CopyButton text={address} />
           </div>
