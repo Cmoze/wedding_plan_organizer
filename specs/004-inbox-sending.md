@@ -318,6 +318,20 @@ to strangers.
   message meaning "Sending is paused for this wedding while we look into a problem. You can
   still copy the invite link." It stays paused until the builder clears it. (Test with
   Resend's complaint test address, in the test wedding only.)
+- **AC28.** **Per-person cap** (human, 2026-11-30, from the Reviewer's R5): one person can send
+  at most 30 emails in any 24 hours across all their weddings, on top of each wedding's cap
+  (AC20). Sends from weddings they've since left, were removed from, or are now a helper in
+  still count. The next send is refused on the server, a new invite is still saved, and the
+  message is the same as AC20's. (`npm run test:db`: one account sending from two weddings.)
+- **AC29.** **Spam report pauses the sender everywhere** (human, 2026-11-30, from R5): a spam
+  report on an email pauses that wedding (AC24) and also the person who sent it, in every
+  wedding they're in, including ones they joined later. Their later invites are still saved
+  but not emailed, with a message meaning "Sending is paused while we look into a problem.
+  You can still copy the invite link." Other people in those weddings can still send unless
+  their wedding is paused too. When both the wedding and the person are paused, the wedding's
+  message (AC24) shows (PM, 2026-11-30). Cleared the same way as AC24: the builder changes the
+  row's status. (Test with Resend's complaint test address, using a test account that's in two
+  test weddings.)
 
 **Team screen and the Invite lesson (follow-on from spec 006)**
 
@@ -339,7 +353,7 @@ to strangers.
 
 - **AC27.** `./scripts/check.sh` passes, with unit tests for matching both domains (AC3 to AC5),
   building the From header (AC14), and the bad-address and inbox-address checks (AC21, AC22);
-  `npm run test:db` covers AC8 and AC20.
+  `npm run test:db` covers AC8, AC20 and AC28.
 
 ### Data (approved by the builder 2026-11-30, as written below; applying it needs the human's go-ahead)
 
@@ -360,10 +374,15 @@ later):
 What it's for: the daily cap counts a wedding's rows from the last 24 hours (AC20); "last sent"
 on an invite is its newest row (AC15, AC16); a bounced row blocks that address for that
 wedding (AC23); a complained row pauses the wedding's sending until the builder changes its
-status in the Supabase dashboard (AC24). **Rules:** the couple and planners of the wedding can
-read its rows; the couple and planners can insert rows with `sent_by` = themselves; nobody
-signed in can update or delete; the bounce/complaint webhook updates `status` with the
-service-role client. No change to `invites`.
+status in the Supabase dashboard (AC24). A person's own rows across all weddings give the
+per-person cap (AC28) and the per-person spam pause (AC29). **Rules:** the couple and planners
+of the wedding can read its rows; **anyone signed in can also read rows they sent**
+(`sent_by = auth.uid()`; added by the human 2026-11-30 for AC28 and AC29, so the checks see
+sends from weddings the person left, was removed from, or is now a helper in; accepted side
+effect: former members can read the rows for emails they sent); the couple and planners can
+insert rows with `sent_by` = themselves; nobody signed in can update or delete; the
+bounce/complaint webhook updates `status` with the service-role client. No change to
+`invites`.
 
 Added to the same migration (human, 2026-11-30): a **`message_id`** text column on `emails`,
 the received email's `Message-ID` header, null for mail saved before it existed. The inbound
@@ -390,6 +409,9 @@ subject and empty body is never a copy, and attachment names are compared. This 
   is changed, the old one-domain setup keeps working.
 - Cancel the pending invite in "Pilot & Smith" to an address at a real provider before this
   ships (spec 006, "Test data to clean up").
+- Before the live run for AC29 (QA's E14): a second test wedding ("Test…" name) where the
+  test account is couple or planner, and a second test account that is couple or planner
+  there. Test data only; list it under "Test data to clean up" afterward.
 
 ### Out of scope (steps 2 and 3)
 
@@ -404,8 +426,7 @@ subject and empty body is never a copy, and attachment names are compared. This 
 - Texting invites from Together (Copy link covers this).
 - Merging a second invite to an address that already has a pending one. Today it makes a
   second row; now it also sends a second email that counts toward the cap. Left as is
-  (Designer, 2026-11-30); turning it into Send again on the existing invite would be a scope
-  change for the human.
+  (Designer, 2026-11-30); the human confirmed it stays out of scope (2026-11-30).
 - The Inbox lesson in spec 006 (its phase 2 can start once step 2 is live).
 
 ### Open questions (steps 2 and 3)
@@ -414,7 +435,13 @@ Resolved 2026-11-30:
 
 - **Approve `email_sends`?** Yes, approved by the builder as written (Data above).
 - **Scope:** the builder chose the full step as written, all of AC1 to AC27, bounces and the
-  spam pause included.
+  spam pause included. Later the same day the human added AC28 and AC29 (below), making
+  AC1 to AC29.
+- **Abuse across weddings (Reviewer's R5):** sign-up is open, so one person could create many
+  weddings and send 30 a day from each. The human added AC28 (per-person cap of 30 in any 24
+  hours) and AC29 (a spam report pauses the sender everywhere), plus the extra read rule on
+  `email_sends` (Data above). A limit on new weddings per account was not chosen (planners
+  create weddings for clients).
 - **Cap window and sharing:** rolling 24 hours, one shared cap of 30 per wedding for
   everything it sends; replies will count toward it once they ship (builder).
 - **When the cap or a send failure stops a new invite, keep the saved invite?** Yes, keep it
@@ -439,7 +466,9 @@ Resolved 2026-11-30:
   only the live site. The human chose option (b), 2026-11-30: QA passes the other 21 ACs and
   the Reviewer approves every slice; then, with the human's OK, the main session lands; QA runs
   the six on the live site right away; the PM signs off once, only after all 27 pass. Any
-  failure becomes a B row and goes back through the Reviewer before it lands again.
+  failure becomes a B row and goes back through the Reviewer before it lands again. With
+  AC28 and AC29 added: AC29 also needs Resend's complaint webhook, so it joins the after-land
+  set (seven), the other 22 pass before landing, and sign-off needs all 29.
 - **AC23, new invite to a bounced address (PM clarification, 2026-11-30, from the Designer):**
   refused before anything is saved, like a bad address (AC21), so nothing is added to "Waiting
   to join." The keep-the-invite rule (AC19, AC20) covers send failures and the cap, not an
@@ -452,7 +481,7 @@ Still open: none for steps 2 and 3.
 1. Domain and DNS (section 1), checked with a test send from Resend's dashboard. Done
    2026-11-25.
 2. Inbox on both domains, showing the new address (steps 2 and 3 above, AC1 to AC6).
-3. Invites send themselves (steps 2 and 3 above, AC7 to AC27); `email_sends` approved
+3. Invites send themselves (steps 2 and 3 above, AC7 to AC29); `email_sends` approved
    2026-11-30.
 4. Migration and the send route for replies (server only), with the role check, cap and
    suppression.

@@ -1,6 +1,7 @@
 # Design 004: Inbox on the new domain, and invites that send themselves
 
-**Spec:** `specs/004-inbox-sending.md`, section "Steps 2 and 3" (AC1 to AC27).
+**Spec:** `specs/004-inbox-sending.md`, section "Steps 2 and 3" (AC1 to AC29; AC28 and AC29
+added 2026-11-30).
 **Task:** T1 in `docs/tasks/004-inbox-sending.md`.
 **Date:** 2026-11-30. **Owner:** Designer (the only editor of this file).
 
@@ -255,6 +256,13 @@ Notes for the Developer:
   hide **Send again** on every row and in the panel; Invite still saves, and the result is the
   paused panel. If the page can't cheaply know it's paused, skip the notice: the panel after
   Invite and the row messages still cover AC24.
+- **You're paused (AC29):** the person viewing has a complained send from any wedding. Same
+  states and same rule as the wedding pause (saved-not-sent panel with Copy link only; the
+  notice on load if cheap to know; Send again hidden), but **only for that person** and with
+  the "you" copy in 4.1 and 4.2. Others on the team see nothing unusual. If both the wedding
+  and the person are paused, show the wedding version: it's the broader one.
+- **Per-person cap (AC28):** looks and reads exactly like the wedding cap (AC20): same panel,
+  same row message, same text. The person doesn't need to know which cap they hit.
 - The result panel shows only for the newest Invite tap. A new tap clears the old panel
   first.
 
@@ -347,6 +355,7 @@ address as saved (lowercased), `{time}` from `formatDateTimeInZone`, `{date}` fr
 | Description, has a couple (replaces "Add their email and we'll write the invite for you. Your email app opens with the message and link ready to send.") | Add their email and choose what they can do. We'll email the invite for you, from {title}. |
 | Description, no couple yet | Neither partner has joined yet. Invite them as Couple and they'll have full control once they join. We'll email the invite for you, from {title}. |
 | Paused notice (known on load) | Sending is paused for this wedding while we look into a problem. Invites are still saved, and you can copy the link and text it. |
+| Paused notice, you're paused (AC29) | Sending is paused for you while we look into a problem. Your invites are still saved, and you can copy the link and text it. |
 | Email label | Their email |
 | Email placeholder | aunt.linda@example.com |
 | Role label | What they can do |
@@ -367,6 +376,8 @@ Used in the result panel, in a row's message, or as the form's error, as noted.
 | Send failed | Panel line 2 / row message, second sentence | Try Send again, or copy the link and text it to them. |
 | Daily cap (invite saved) | Panel / row message | You've sent 30 emails today. You can send more tomorrow. You can still copy the invite link and text it. |
 | Sending paused (invite saved) | Panel / row message | Sending is paused for this wedding while we look into a problem. You can still copy the invite link and text it. |
+| You're paused (AC29, invite saved) | Panel / row message | Sending is paused for you while we look into a problem. You can still copy the invite link and text it. |
+| Per-person cap (AC28, invite saved) | Panel / row message | Same as Daily cap, word for word. |
 | Empty email | Form error | Enter the email address to invite. (unchanged) |
 | Not an email | Form error | That email address doesn't look right. Check it and try again. |
 | Wedding inbox address | Form error | That's a wedding inbox address. Enter the person's own email. |
@@ -629,6 +640,8 @@ least 8 px between buttons (`gap-2`).
 | AC25 | 4.1 new card copy; 3.6 and 4.6 the lesson: no "Press send there" or "I sent it", step 2 confirms and mentions Copy link, step 2b if not sent, done line true either way. |
 | AC26 | Section 5, "Phone width (375 px)". |
 | AC27 | Checks (Developer and QA). |
+| AC28 | 3.1 note "Per-person cap": same states and text as AC20 (4.2). |
+| AC29 | 3.1 note "You're paused", 4.1 notice and 4.2 message ("paused for you"); only the paused person sees it; the wedding version wins if both apply. |
 
 ## Questions for the PM (answered 2026-11-30)
 
