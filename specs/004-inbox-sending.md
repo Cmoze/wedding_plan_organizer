@@ -2,8 +2,8 @@
 
 **Status:** In progress. Step 1 (domain and DNS) done 2026-11-25. Steps 2 and 3 (inbox on the
 new domain; invites that send themselves) built and in QA's live checks as of 2026-12-01; not
-signed off: AC11 fails (B1, Gmail spam; a fix is being tried), AC12 and AC29 still to run on
-live. Their data change (`email_sends`) approved by the builder 2026-11-30. Steps 4 to 7 (replies and new email) not started.
+signed off: AC11 open (B1, Gmail spam from the new domain's age; retest around 2026-12-08),
+AC12 and AC29 still to run on live. Their data change (`email_sends`) approved by the builder 2026-11-30. Steps 4 to 7 (replies and new email) not started.
 **Date:** 2026-11-25 (steps 2 and 3 added 2026-11-30)
 
 ## Progress
@@ -492,7 +492,12 @@ Still open (2026-12-01):
   the domain was registered in the last 7 days (`togetherwed.com`, 2026-11-25). Content and
   authentication are clean. So Gmail's spam placement comes from the domain's age and
   reputation, not from the code or the wording, and a content rewrite isn't indicated.
-  Waiting on the human's decision for AC11.
+  **Human's decision (2026-12-01):** land the email-format fix (8c26064) now. **AC11 stays
+  open.** QA retests Gmail placement **around 2026-12-08** (QA's E7b), sending to a Gmail
+  account that has never received Together mail, once the domain is older than 7 days.
+  Meanwhile, pilot couples are told to check spam, or to use Copy link and text the invite.
+  The PM's sign-off covers all 29 ACs, so it waits on AC11 passing at that retest, as well as
+  on AC12 and AC29 on live.
 - **AC29 on live (QA's E14):** test:db passes, but the AC calls for a live check with an
   account in two test weddings. The main session is arranging that account with the human.
 - **AC12 on live (QA's E15):** waiting on the human to sign up as the invitee from a live
