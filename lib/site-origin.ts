@@ -1,18 +1,29 @@
+type Env = Record<string, string | undefined>;
+type HeaderGetter = { get(name: string): string | null };
+
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/;
+
 /**
- * The site's origin for links in emails, from the request (so the live site, a preview deploy
- * and a local server each link to themselves). Server Actions already refuse requests whose
- * Origin doesn't match the host, so the host header is the site's own.
+ * The site's origin for links in emails. Never taken from a header someone could set on
+ * Vercel: a signed-in user sending their own request picks Host and X-Forwarded-Host, and
+ * the link goes into a DKIM-signed email from our domain (review R3).
+ *
+ * - Production: `VERCEL_PROJECT_PRODUCTION_URL` (a Vercel system variable).
+ * - Preview: the branch URL, else the deployment URL.
+ * - Anywhere else (a local `next dev`): the request's host, but only if it's localhost;
+ *   otherwise http://localhost:3000.
  */
-export function siteOrigin(headers: {
-  get(name: string): string | null;
-}): string {
-  const host = (headers.get("x-forwarded-host") ?? headers.get("host") ?? "")
-    .split(",")[0]
-    .trim();
-  if (!host) throw new Error("No host header to build links from");
-  const local = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host);
-  const proto =
-    headers.get("x-forwarded-proto")?.split(",")[0].trim() ||
-    (local ? "http" : "https");
-  return `${proto}://${host}`;
+export function siteOrigin(
+  headers: HeaderGetter,
+  env: Env = process.env,
+): string {
+  if (env.VERCEL_ENV === "production" && env.VERCEL_PROJECT_PRODUCTION_URL)
+    return `https://${env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  if (env.VERCEL_ENV) {
+    const host = env.VERCEL_BRANCH_URL || env.VERCEL_URL;
+    if (!host) throw new Error("No Vercel URL to build links from");
+    return `https://${host}`;
+  }
+  const host = headers.get("host")?.trim() ?? "";
+  return LOCAL_HOST.test(host) ? `http://${host}` : "http://localhost:3000";
 }
