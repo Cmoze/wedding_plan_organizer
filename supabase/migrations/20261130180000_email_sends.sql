@@ -52,8 +52,12 @@ create policy "editors record their own sends" on public.email_sends
     )
   );
 
-revoke update, delete, truncate on public.email_sends from anon, authenticated;
 revoke all on public.email_sends from anon;
+revoke insert, update, delete, truncate on public.email_sends from authenticated;
+-- Members name only these columns: id, status and created_at always take their defaults, so a
+-- row can't be dated ahead to fill the cap, or arrive already bounced or complained.
+grant insert (wedding_id, invite_id, to_address, sent_by, provider_id)
+  on public.email_sends to authenticated;
 
 -- emails.message_id -------------------------------------------------------------
 
