@@ -37,6 +37,34 @@ AC12 and AC29 still to run on live. Their data change (`email_sends`) approved b
   shared cap of 30 per wedding; on a failed send or the cap, keep the invite and offer Copy
   link. The Gmail tab bar was left to the main session (see Open questions, steps 2 and 3).
 
+## Test data to clean up
+
+Test inboxes are the builder's own plus-addresses, written here only as "the builder's test
+inbox (+couple1)" and so on. The `resend.dev` addresses are Resend's test addresses.
+
+- **Wedding "peace and pete's Wedding"** (inbox slug `peace-pete`): created 2026-11-30 on the
+  local dev server against the shared dev project. Couple account: the builder's test inbox
+  (+couple1). Pending invite to `delivered@resend.dev` (sent twice). Its `email_sends` rows.
+- **Wedding "ctest and dtest's Wedding"** (slug `ctest-dtest`): created 2026-12-01 on the live
+  site. Couple account: the builder's test inbox (+couple2).
+  - Pending invites:
+    - the builder's test inbox (+invite1);
+    - `bounced@resend.dev` (bounced);
+    - `complained@resend.dev` (spam report, cleared by setting its status back to `sent`);
+    - `delivered+paused@resend.dev` (saved while paused, never sent);
+    - a mail-tester.com address (sent from local dev on 8c26064).
+  - Its `email_sends` rows.
+  - Inbox emails: "Live check 1 (new domain)", "Live check 2 (+tag)", "Live check 3 (old
+    domain)", and "Re: You're invited to help plan ctest & dtest's wedding".
+- **Keep until AC11, AC12 and AC29 are signed off:** the `ctest-dtest` wedding, its (+couple2)
+  account, and the (+invite1) invite. They're needed for the AC12 sign-up and the AC29 and
+  AC11 retests (around 2026-12-08).
+- **Older, from spec 006:** the pending invite to an `email.com` address in "Pilot & Smith" is
+  still there. It won't be emailed unless someone taps Send again. Cancel it.
+- **How to remove:** deleting a wedding in Team > Danger zone removes its invites,
+  `email_sends` rows and emails. Delete the test accounts in the Supabase dashboard
+  (Authentication > Users).
+
 ## Problem
 
 The wedding inbox only receives. When a vendor's email comes in, the couple has to open their
