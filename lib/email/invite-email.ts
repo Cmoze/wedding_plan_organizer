@@ -69,7 +69,7 @@ export function inviteEmail(input: InviteEmailInput): InviteEmail {
   ].join("\n\n");
 
   const p = (line: string) => `<p>${escapeHtml(line)}</p>`;
-  const html = [
+  const body = [
     p("Hi,"),
     p(opening),
     p(canDo(role)),
@@ -77,6 +77,19 @@ export function inviteEmail(input: InviteEmailInput): InviteEmail {
     p(signIn),
     p(expiry),
     p(closing),
+  ].join("\n");
+  // A complete document, not bare fragments: some spam filters score fragments (B1).
+  const html = [
+    "<!doctype html>",
+    '<html lang="en">',
+    "<head>",
+    '<meta charset="utf-8">',
+    `<title>${escapeHtml(subject)}</title>`,
+    "</head>",
+    "<body>",
+    body,
+    "</body>",
+    "</html>",
   ].join("\n");
 
   return { subject, text, html };

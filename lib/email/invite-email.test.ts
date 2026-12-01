@@ -74,6 +74,17 @@ describe("inviteEmail", () => {
     expect(html).not.toMatch(/<img|style=|<button/i);
   });
 
+  it("sends the HTML as a complete document titled with the subject (B1)", () => {
+    const { html, subject } = inviteEmail(base);
+    expect(html).toMatch(
+      /^<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<title>You&#39;re invited to help plan Maya &amp; Jordan&#39;s wedding<\/title>\n<\/head>\n<body>\n<p>Hi,<\/p>/,
+    );
+    expect(html.endsWith("</body>\n</html>")).toBe(true);
+    expect(subject).toBe("You're invited to help plan Maya & Jordan's wedding");
+    // Still no styling, images or scripts.
+    expect(html).not.toMatch(/<style|style=|<img|<script/i);
+  });
+
   it("escapes names in the HTML", () => {
     const { html, text } = inviteEmail({
       ...base,
@@ -82,6 +93,9 @@ describe("inviteEmail", () => {
     });
     expect(html).not.toContain("<script>");
     expect(html).not.toContain("<b>");
+    expect(html).toContain(
+      "<title>You&#39;re invited to help plan Sam &quot;Sammy&quot; &amp; &lt;b&gt;Lee&lt;/b&gt;&#39;s wedding</title>",
+    );
     expect(html).toContain("&lt;script&gt;x&lt;/script&gt;");
     expect(html).toContain(
       "Sam &quot;Sammy&quot; &amp; &lt;b&gt;Lee&lt;/b&gt;",
