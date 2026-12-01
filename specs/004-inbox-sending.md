@@ -2,7 +2,7 @@
 
 **Status:** In progress. Step 1 (domain and DNS) done 2026-11-25. Steps 2 and 3 (inbox on the
 new domain; invites that send themselves) specced 2026-11-30 and in design; their data change
-(`email_sends`) needs the builder's OK. Steps 4 to 7 (replies and new email) not started.
+(`email_sends`) approved by the builder 2026-11-30. Steps 4 to 7 (replies and new email) not started.
 **Date:** 2026-11-25 (steps 2 and 3 added 2026-11-30)
 
 ## Progress
@@ -31,6 +31,10 @@ new domain; invites that send themselves) specced 2026-11-30 and in design; thei
   as agreed in spec 006 ("Next (agreed 2026-11-30)"). The builder chose to do the inbox domain
   work first, in the same feature, so an invitee's reply reaches the wedding inbox instead of
   being dropped. See "Steps 2 and 3" below. Task file: `docs/tasks/004-inbox-sending.md`.
+- **2026-11-30, builder's answers:** `email_sends` approved as written; build all of steps 2
+  and 3 (AC1 to AC27, bounces and the spam pause included); cap is rolling 24 hours, one
+  shared cap of 30 per wedding; on a failed send or the cap, keep the invite and offer Copy
+  link. The Gmail tab bar was left to the main session (see Open questions, steps 2 and 3).
 
 ## Problem
 
@@ -133,7 +137,8 @@ apply. Members can read; only editors can insert sent rows.
 
 (2026-11-30: steps 2 and 3 propose an `email_sends` table, below. If the builder approves it,
 it holds the daily cap and bounced addresses for every kind of send, and `email_suppressions`
-here isn't needed. Revisit this section before step 4.)
+here isn't needed. `message_id` on `emails` is now added in step 3's migration. Revisit this
+section before step 4.)
 
 ## Out of scope
 
@@ -306,7 +311,8 @@ to strangers.
 - **AC23.** **Bounced:** when Resend reports that an invite email bounced, that invite's row
   shows "This address didn't accept your email" after a page reload, Send again is gone, and
   Cancel invite still works. A new invite or Send again to that address in the same wedding is
-  refused with the same message. (Test with Resend's bounce test address.)
+  refused with the same message; a refused new invite is not saved and doesn't appear in
+  "Waiting to join." (Test with Resend's bounce test address.)
 - **AC24.** **Spam report:** when Resend reports a spam complaint on an invite, the wedding's
   sending is paused: later invites are still saved but not emailed, and the inviter sees a
   message meaning "Sending is paused for this wedding while we look into a problem. You can
@@ -335,9 +341,11 @@ to strangers.
   building the From header (AC14), and the bad-address and inbox-address checks (AC21, AC22);
   `npm run test:db` covers AC8 and AC20.
 
-### Data (needs the builder's OK before writing the migration)
+### Data (approved by the builder 2026-11-30, as written below; applying it needs the human's go-ahead)
 
-Proposed new table **`email_sends`**, one row per email Together sends (invites now, replies
+One migration, written in slice 2 (T4). The main session applies it once the human says go.
+
+New table **`email_sends`**, one row per email Together sends (invites now, replies
 later):
 
 - `id` uuid primary key.
@@ -357,18 +365,29 @@ read its rows; the couple and planners can insert rows with `sent_by` = themselv
 signed in can update or delete; the bounce/complaint webhook updates `status` with the
 service-role client. No change to `invites`.
 
-If the builder says no: the cap, the "last sent" time, bounces, and the spam pause can't be
-shown or enforced. The fallback would be send-only with Resend's own limits, which fails
-AC15, AC20, AC23 and AC24, so this step would need re-scoping.
+Added to the same migration (human, 2026-11-30): a **`message_id`** text column on `emails`,
+the received email's `Message-ID` header, null for mail saved before it existed. The inbound
+webhook saves it. **Message-ID first, content check as fallback** (AC5): a second copy of one
+email (same wedding, same `message_id`) is not saved again, with a unique index on
+(`wedding_id`, `message_id`) where `message_id` is not null. Only for an email with no
+Message-ID, the content check stays as a fallback, with R1's fix: an email with an empty
+subject and empty body is never a copy, and attachment names are compared. This is the
+`message_id` column step 4's Data section planned, brought forward.
 
 ### Setup the builder does (not agents)
 
-- Approve the `email_sends` migration above.
+- ~~Approve the `email_sends` migration above.~~ Approved 2026-11-30, with `emails.message_id`
+  added. Applying it needs the human's go-ahead; the main session runs it.
 - In Resend, add the bounce and spam-complaint events (`email.bounced`, `email.complained`) to
   the webhook that already receives mail, and confirm the API key in Vercel can send (not
   receive-only).
-- Set the inbox domain values in Vercel (production, preview, development) once the Developer
-  names the variable(s).
+- Set the inbox domain values in Vercel (production, preview, development), **in this order**
+  (Developer, 2026-11-30):
+  1. Add `INBOUND_EMAIL_OLD_DOMAINS` (new, comma-separated: domains that still receive but are
+     never shown) set to the current `resend.app` domain.
+  2. Then change `INBOUND_EMAIL_DOMAIN` (the domain the app shows) to `mail.togetherwed.com`.
+  Switching `INBOUND_EMAIL_DOMAIN` without step 1 drops mail to the old addresses. Until either
+  is changed, the old one-domain setup keeps working.
 - Cancel the pending invite in "Pilot & Smith" to an address at a real provider before this
   ships (spec 006, "Test data to clean up").
 
@@ -383,30 +402,58 @@ AC15, AC20, AC23 and AC24, so this step would need re-scoping.
 - Changing a wedding's address (`email_slug`), or turning off the old `resend.app` domain.
 - Helpers sending invites, and Piper sending invites (Piper never sends).
 - Texting invites from Together (Copy link covers this).
+- Merging a second invite to an address that already has a pending one. Today it makes a
+  second row; now it also sends a second email that counts toward the cap. Left as is
+  (Designer, 2026-11-30); turning it into Send again on the existing invite would be a scope
+  change for the human.
 - The Inbox lesson in spec 006 (its phase 2 can start once step 2 is live).
 
 ### Open questions (steps 2 and 3)
 
-- **Approve `email_sends`?** Builder decides. Recommended: yes, as above.
-- **Cap window and sharing:** rolling 24 hours or a calendar day, and is the 30 shared with
-  replies later? Builder decides. Recommended: rolling 24 hours, one shared cap of 30 per
-  wedding for everything it sends.
-- **When the cap or a send failure stops a new invite, keep the saved invite?** Builder
-  decides. Recommended: yes (AC19, AC20), so Copy link still works.
-- **Spam-report pause in this step, cleared by hand in the dashboard?** Builder decides.
-  Recommended: yes; it protects every wedding's mail, and complaints should be rare.
-- **Gmail tab:** must invites land in Primary, or is "not spam" enough? Builder decides.
-  Recommended: not spam is enough for invites; Primary stays the bar for replies (Definition
-  of done above).
-- **Variable names for the domains** (e.g. a list of receiving domains plus the one to show
-  and send from): Developer proposes, builder sets the values in Vercel.
+Resolved 2026-11-30:
+
+- **Approve `email_sends`?** Yes, approved by the builder as written (Data above).
+- **Scope:** the builder chose the full step as written, all of AC1 to AC27, bounces and the
+  spam pause included.
+- **Cap window and sharing:** rolling 24 hours, one shared cap of 30 per wedding for
+  everything it sends; replies will count toward it once they ship (builder).
+- **When the cap or a send failure stops a new invite, keep the saved invite?** Yes, keep it
+  and offer Copy link (builder; AC19, AC20).
+- **Spam-report pause in this step, cleared by hand in the dashboard?** Yes, included (builder,
+  as part of the full scope; AC24).
+- **Gmail tab:** "not in spam" is enough for invites; Primary stays the bar for replies
+  (Definition of done above). The builder didn't decide this one: it's the main session's
+  call, taking the PM's recommendation (2026-11-30). AC11 stands as written.
+
+- **Variable names for the domains:** `INBOUND_EMAIL_DOMAIN` (shown, sent from) and
+  `INBOUND_EMAIL_OLD_DOMAINS` (receive only), named by the Developer 2026-11-30; the builder
+  sets the values (see Setup).
+- **AC5 duplicates:** some providers deliver one email sent to both domains twice, with two
+  Resend ids. The human chose (2026-11-30) to match copies by **`Message-ID`**, using a new
+  `emails.message_id` column added to slice 2's migration (Data above). **Message-ID first,
+  content check as fallback** (main session's call within that decision, 2026-11-30): slice
+  1's sender/subject/body check runs only for emails with no Message-ID, and gets R1's fix
+  (empty subject and empty body is never a copy; attachment names are compared) and R2's
+  narrower time window. R1 and R2 stay open until the Reviewer closes them in T7.
+- **Testing the six webhook ACs (AC1, AC2, AC3, AC13, AC23, AC24):** Resend's webhooks reach
+  only the live site. The human chose option (b), 2026-11-30: QA passes the other 21 ACs and
+  the Reviewer approves every slice; then, with the human's OK, the main session lands; QA runs
+  the six on the live site right away; the PM signs off once, only after all 27 pass. Any
+  failure becomes a B row and goes back through the Reviewer before it lands again.
+- **AC23, new invite to a bounced address (PM clarification, 2026-11-30, from the Designer):**
+  refused before anything is saved, like a bad address (AC21), so nothing is added to "Waiting
+  to join." The keep-the-invite rule (AC19, AC20) covers send failures and the cap, not an
+  address known not to work.
+
+Still open: none for steps 2 and 3.
 
 ## Build order
 
 1. Domain and DNS (section 1), checked with a test send from Resend's dashboard. Done
    2026-11-25.
 2. Inbox on both domains, showing the new address (steps 2 and 3 above, AC1 to AC6).
-3. Invites send themselves (steps 2 and 3 above, AC7 to AC27), after the `email_sends` OK.
+3. Invites send themselves (steps 2 and 3 above, AC7 to AC27); `email_sends` approved
+   2026-11-30.
 4. Migration and the send route for replies (server only), with the role check, cap and
    suppression.
 5. Reply box and threading.

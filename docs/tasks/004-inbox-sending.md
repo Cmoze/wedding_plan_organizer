@@ -8,23 +8,80 @@ plan: `docs/qa/004-inbox-sending.md`.
 
 | Role | Agent ID |
 |------|----------|
-| pm | |
-| designer | |
-| developer | |
-| reviewer | |
-| qa | |
+| pm | a2e86f482f9bb8798 |
+| designer | a70fa0356d62081d9 |
+| developer | afe7830926166b9b6 |
+| reviewer | ade255a61057020e8 |
+| qa | abf84fb485c2459e3 |
 
 ## Tasks
 
 | ID | Type | Task | Owner | Status | Notes |
 |----|------|------|-------|--------|-------|
-| T1 | work | Design doc `design/004-inbox-sending.md`: Team invite form states (sending, sent, failed, cap, bad address, inbox address, paused), "Waiting to join" rows (last sent, Send again, Copy link, bounced), Team card copy, Invite lesson step 2 copy, Inbox address display, 375 px. Covers AC6, AC7, AC9, AC10 (email text), AC15 to AC26 | designer | todo | Can start now |
-| T2 | work | Test plan `docs/qa/004-inbox-sending.md` covering AC1 to AC27 | qa | todo | Can start now. Test sends only to the builder's test inboxes (from the main session) and Resend's test addresses |
-| T3 | work | Slice 1: inbox accepts both domains and shows the new address (`findInboxAddress`, inbound webhook, Inbox address, env var names). AC1 to AC6, AC27 (domain tests) | developer | todo | Can start now; AC6 is display only. Tell the PM the env var names so the builder can set them in Vercel |
-| T4 | work | Slice 2: server send for invites: `email_sends` migration, send through Resend from the couple's names at the wedding address, role check, 30-per-24h cap, bad-address and inbox-address checks, bounce/complaint webhook handling, spam pause. AC8, AC10, AC11, AC13, AC14, AC18 to AC24, AC27 | developer | blocked | Blocked on the builder's OK for the `email_sends` migration (spec, steps 2 and 3, Data) and on T3 (replies must land, AC13) |
-| T5 | work | Slice 3: invite form and Team changes: Invite sends instead of mailto, sent confirmation, error messages, Send again and Copy link on "Waiting to join", last sent and bounced states, Team card copy, Invite lesson step 2 in `lib/getting-started.ts`, 375 px. AC7, AC9, AC12, AC15 to AC17, AC19 to AC26 (screens) | developer | blocked | Blocked on T1 and T4 |
-| T6 | work | Review slice 1 (T3) | reviewer | blocked | Blocked on T3 |
-| T7 | work | Review slice 2 (T4) | reviewer | blocked | Blocked on T4 |
-| T8 | work | Review slice 3 (T5) | reviewer | blocked | Blocked on T5 |
-| T9 | work | Test run against the test plan, every AC pass or fail, on the reviewed build | qa | blocked | Blocked on T2, T6, T7, T8 |
+| T1 | work | Design doc `design/004-inbox-sending.md`: Team invite form states (sending, sent, failed, cap, bad address, inbox address, paused), "Waiting to join" rows (last sent, Send again, Copy link, bounced), Team card copy, Invite lesson step 2 copy, Inbox address display, 375 px. Covers AC6, AC7, AC9, AC10 (email text), AC15 to AC26 | designer | done | Done 2026-11-30. Email text in section 4.5, all messages in 4.2. Lesson uses new `data-tour` values `invite-sent` / `invite-not-sent` (3.6). Two questions for the PM at the end of the doc |
+| T2 | work | Test plan `docs/qa/004-inbox-sending.md` covering AC1 to AC27 | qa | done | Done 2026-11-30: 78 AC tests, 25 edge cases, 26 design-state checks. AC1-3, AC13, AC23, AC24 run on live right after landing (human chose option b) |
+| T3 | work | Slice 1: inbox accepts both domains and shows the new address (`findInboxAddress`, inbound webhook, Inbox address, env var names). AC1 to AC6, AC27 (domain tests) | developer | done | Commits e06ef95..ef4e3c5. Env vars: `INBOUND_EMAIL_DOMAIN` (shown; set to mail.togetherwed.com) and new `INBOUND_EMAIL_OLD_DOMAINS` (comma-separated, set to the resend.app domain). AC5 copies matched by content (no Message-ID column yet) |
+| T4 | work | Slice 2: server send for invites: `email_sends` migration, send through Resend from the couple's names at the wedding address, role check, 30-per-24h cap, bad-address and inbox-address checks, bounce/complaint webhook handling, spam pause. AC8, AC10, AC11, AC13, AC14, AC18 to AC24, AC27 | developer | done | Commits f31f9bf (migration, NOT applied; also adds emails.message_id per the human) and 69dc17d..fb34ddb. test:db for AC8/AC20/AC23/AC24 written but not run: needs the migration applied, then `npm run db:types`. Form still opens mailto until T5 |
+| T5 | work | Slice 3: invite form and Team changes: Invite sends instead of mailto, sent confirmation, error messages, Send again and Copy link on "Waiting to join", last sent and bounced states, Team card copy, Invite lesson step 2 in `lib/getting-started.ts`, 375 px. AC7, AC9, AC12, AC15 to AC17, AC19 to AC26 (screens) | developer | done | Commits 305e010..5b2aed3. Not checked in a browser: Team reads email_sends, so it needs the migration applied first |
+| T6 | work | Review slice 1 (T3) | reviewer | done | Approved at d84838c (74ddc10..d84838c), check.sh passes (143 tests). R1, R2 closed. d84838c reads and writes `emails.message_id`, so it can't go live or be tested end to end until migration f31f9bf is applied. The email_sends part of that migration is reviewed in T7 |
+| T7 | work | Review slice 2 (T4) | reviewer | doing | Code approved at c670984 (f31f9bf + 69dc17d..fb34ddb, R3/R4 fixes e125d50, 5490f81, c670984); check.sh passes. Final approval waits on `npm run test:db` passing once the migration is applied, and on re-review if R5's answer changes the migration or the cap |
+| T8 | work | Review slice 3 (T5) | reviewer | done | Approved at c670984 (305e010, bbbb7a1, 5b2aed3), rechecked at 61b42c1; check.sh passes. R6 and R7 closed. Browser checks (375 px, the lesson run) are QA's, after the migration is applied |
+| T9 | work | Test run against the test plan, every AC pass or fail, on the reviewed build | qa | doing | Automated tests pass on c670984 (check.sh, 211). Waiting on the migration for test:db and all browser checks; real-email checks also need the Vercel vars, and AC1-3, AC13, AC23, AC24 need landing |
 | T10 | work | PM sign-off | pm | blocked | Blocked on T9: every AC passes, tests green, no open R or B rows |
+| R1 | review | Copy check ignores attachments: different emails with the same subject and body (often both empty) are dropped | developer | closed | Blocking. See R1 below. Still applies after slice 2 adds `message_id` (human, 2026-11-30): the content check stays as the fallback when Message-ID is missing. Fixed in c8e4f2d (fallback); d84838c matches Message-ID first. Closed 2026-11-30: rechecked, attachments compared by stored name, blank emails never copies, tests cover both |
+| R2 | review | 10-minute copy window is wider than two deliveries of one message need | developer | closed | Non-blocking. See R2 below. Fixed in c8e4f2d (2 minutes). Closed 2026-11-30 |
+| R3 | review | Invite links are built from the request's Host / X-Forwarded-Host, which the sender controls | developer | closed | Blocking. See R3 below. Fixed in e125d50: production uses VERCEL_PROJECT_PRODUCTION_URL, preview VERCEL_BRANCH_URL/VERCEL_URL, local only a localhost host; test with forged headers | Closed: rechecked, headers no longer used on Vercel |
+| R4 | review | Signed-in editors can set `created_at` (and `provider_id`) when inserting into `email_sends` | developer | closed | Non-blocking. See R4 below. Fixed in 5490f81 (column-level insert grant: wedding_id, invite_id, to_address, sent_by, provider_id) + c670984 (test:db, future created_at refused) | Closed: rechecked; status and created_at can't be set either |
+| R5 | review | Anyone can create weddings and send 30 invites a day from each, with names they type, from our signed domain | developer | open | Non-blocking for code; scope question sent to the PM. With the human via the main session (PM recommends a per-user cap and pausing a user everywhere after a spam report). If chosen, the migration needs a read rule `sent_by = auth.uid()` so a user's own sends in other weddings are counted. See R5 below |
+| R6 | review | Every form error except the two role errors marks the email box invalid and focuses it, including "couldn't reach Together" | developer | closed | Non-blocking. See R6 below. Fixed: isAddressError lists the four address errors, with tests (see latest commits) | Closed: rechecked 16f9e82 |
+| R7 | review | In production with no VERCEL_PROJECT_PRODUCTION_URL, invite links now fall back to http://localhost:3000 instead of failing | developer | closed | Non-blocking. See R7 below. Fixed: siteOrigin throws in production without the URL; the action reports a failed send and keeps the invite; tests for both | Closed: rechecked 61b42c1 |
+
+### R1
+
+- **Where:** `lib/email/duplicate.ts:24` (`isCopyOf`), `lib/db/emails.ts` (`findEmailCopy`), `app/api/inbound-email/route.ts:77-88`.
+- **What's wrong:** a copy is matched on sender, subject and body only. Attachments aren't compared, so two *different* emails are treated as one when only their attachments differ. Real cases: a helper sends photos from their phone one email at a time with no subject and no text (sender, empty subject and empty body all match, so only the first email is kept and the rest of the photos are lost); a vendor sends "Contract" / "See attached." and then resends it a minute later with the right PDF (the corrected file is dropped). This is worse than the known limit the PM accepted (an *identical* email sent twice shows once): here content the couple needs is lost without any sign, and the webhook answers 200, so it can't be recovered.
+- **What to do:** add the attachments to the match. The route already has `attachments` from `listReceivedAttachments` before the check. Build the list of file names that would be stored (non-inline, under the size limit, run through the same name cleaning `uploadEmailAttachment` uses), and in `findEmailCopy` select `attachments` too and require the stored row's names (the path with its `<weddingId>/<uuid>-` prefix removed) to equal that list. A shared helper for the safe name keeps the two in step. Names alone can still collide (iPhone Mail often names every photo `image0.jpeg`), so also never treat an email with an empty subject and empty body as a copy: saving a rare double is better than losing photos. Add a `duplicate.test.ts` case ("keeps a second email with the same empty subject and body but a different attachment") and a route test for the same.
+- **Blocking:** yes.
+
+### R2
+
+- **Where:** `lib/email/duplicate.ts:10` (`COPY_WINDOW_MS`).
+- **What's wrong:** two deliveries of one message (To the new address, CC the old one) reach Resend within seconds of each other, but the window is 10 minutes. The wider the window, the more real repeat emails (a vendor's "Confirmed" sent twice, an automated "Payment received" with the same text) are hidden under the accepted limit.
+- **What to do:** narrow it to about 2 minutes, and update the "much later" test to sit just outside the new window. Mention the number in the comment's known limit.
+- **Blocking:** no.
+
+### R3
+
+- **Where:** `lib/site-origin.ts:9-17`, used by `emailInvite` in `app/actions.ts`.
+- **What's wrong:** the link in the invite email is `<proto>://<host>` taken from `X-Forwarded-Host` / `Host` / `X-Forwarded-Proto`. The comment says Server Actions' Origin check makes the host the site's own, but that check only stops cross-site requests (CSRF). A signed-in couple or planner sending the request themselves (curl, a proxy) sets Origin and Host to match whatever they like. On Vercel the platform probably overwrites these headers, but that is platform behavior we don't control or test. If it ever leaks through (another host, a proxy, self-hosting), anyone who creates a wedding can send a DKIM-signed email from `mail.togetherwed.com` with a link to their own site. That is a phishing kit with our name on it.
+- **What to do:** don't build email links from request headers. Use a fixed origin: `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` in production (a Vercel system variable, so no new env var), `VERCEL_BRANCH_URL` or `VERCEL_URL` in preview, and `http://localhost:3000` when neither is set. Or keep the header but only accept it if it's on a short allowlist, falling back to the production URL. Add tests showing that a forged host gives the production origin.
+- **Blocking:** yes.
+
+### R4
+
+- **Where:** `supabase/migrations/20261130180000_email_sends.sql`, the "editors record their own sends" policy and the table grants.
+- **What's wrong:** the insert policy checks wedding, `sent_by`, `status` and `invite_id`, but a couple or planner calling PostgREST directly can still choose `created_at` and `provider_id`. A row dated far in the future counts toward the cap forever (`created_at >= now - 24h`), so a planner could block the couple's sending until someone deletes it in the dashboard. Rows with made-up `provider_id`s could also claim ids before the real send records them. The app itself never does either; this is only reachable by calling the API directly.
+- **What to do:** in the migration, `revoke insert` from authenticated and `grant insert (wedding_id, invite_id, to_address, sent_by, provider_id)` instead, so `created_at` and `status` always take their defaults. Or add `created_at <= now()` and `created_at > now() - interval '1 minute'` to the policy's check. Add a test:db case.
+- **Blocking:** no, but it's one line now and a second migration later.
+
+### R5
+
+- **Where:** spec 004 AC20 (cap per wedding), `lib/email/send-invite.ts:81-86`, and `lib/email/invite-email.ts` (title and inviter name go in From, Subject and body).
+- **What's wrong:** sign-up is open and anyone can create a wedding, so the per-wedding cap doesn't cap a person: five weddings give 150 emails a day to any address. The wedding title and display name, both typed freely, go into the From name, the subject and the first sentence, e.g. a "couple" named "Your account is locked, visit example.com". Mail clients turn that text into links. Spam reports on these hurt every wedding's mail on the shared domain, and the spam pause only stops the one wedding.
+- **What to do:** for the PM and builder to decide. Options: a per-user cap across weddings (count `email_sends` by `sent_by`), a limit on new weddings per account, and having one spam report pause the user's sending everywhere. In code, the per-user cap is a second `count` next to the existing one.
+- **Blocking:** not for this review; it's a scope question.
+
+### R6
+
+- **Where:** `components/wedding/invite-forms.tsx`, `ROLE_ERRORS` and `addressError` in `InviteForm`.
+- **What's wrong:** `addressError` is any error that isn't one of the two role errors. So the offline message ("We couldn't reach Together...") and any `friendly(e)` database error also set `aria-invalid` on the email box and move focus there. A screen reader then says the address is invalid when it isn't.
+- **What to do:** list the address errors instead (`empty`, `invalid`, `inbox`, `bouncedNew`) and set `addressError` only for those.
+- **Blocking:** no.
+
+### R7
+
+- **Where:** `lib/site-origin.ts:20-23` (since 88a08c0).
+- **What's wrong:** only `VERCEL_ENV=preview` counts as Vercel now. If `VERCEL_ENV=production` but `VERCEL_PROJECT_PRODUCTION_URL` is missing (for example, if "Automatically expose System Environment Variables" is turned off in the Vercel project), the code falls through to the local path. Every real invite then goes out with a link to `http://localhost:3000`, and nothing reports it. Before 88a08c0 this case at least used the branch URL or threw an error.
+- **What to do:** when `VERCEL_ENV === "production"` and the variable is missing, throw (as preview does). `sendInviteEmail` then reports "failed" and the invite isn't emailed with a broken link. Add a test for it.
+- **Blocking:** no. Vercel sets the variable by default.
+
