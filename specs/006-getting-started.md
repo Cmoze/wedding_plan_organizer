@@ -47,9 +47,10 @@ locally; couple lessons and phone not checked yet; not on the live site.
 - Test account "Pilot" and wedding **"Pilot & Smith"** (to-do "Schedule Temple"). The wedding
   name doesn't start with "Test", so `npm run usage` counts it as a pilot person until it's
   deleted.
-- A pending invite to `aunt.linda@email.com` in "Pilot & Smith": `email.com` is a real
-  provider, so cancel it before invites send themselves (spec 004), or it would email a
-  stranger.
+- A pending invite to an `email.com` address (an "aunt.linda" test address) in "Pilot &
+  Smith": `email.com` is a real provider, so the address could be a stranger's. Invites now
+  send themselves (spec 004, live 2026-12-01), but a pending one is only emailed if someone
+  taps Send again; cancel it.
 **Decision:** `decisions/003-guided-lessons-for-first-sign-in.md`
 **Mockup:** `design/mockups/006-guided-lessons.html` (open from a local server, for example
 `python3 -m http.server` in the repo root, so Piper's picture loads)
