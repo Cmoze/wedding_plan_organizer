@@ -151,6 +151,19 @@ describe("createInviteAction", () => {
     expect(m.createInvite).not.toHaveBeenCalled();
   });
 
+  it("keeps the invite and reports a failed send when there's no site URL", async () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("VERCEL_PROJECT_PRODUCTION_URL", "");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const state = await createInviteAction({}, invite("a@example.com"));
+    expect(state).toMatchObject({
+      sent: false,
+      notSent: INVITE_MESSAGES.failed,
+    });
+    expect(state.invite?.id).toBe(INVITE);
+    expect(m.sendInviteEmail).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["failed", INVITE_MESSAGES.failed],
     ["cap", INVITE_MESSAGES.cap],

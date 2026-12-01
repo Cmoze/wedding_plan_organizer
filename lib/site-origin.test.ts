@@ -18,6 +18,15 @@ describe("siteOrigin", () => {
     ).toBe("https://togetherwedding.vercel.app");
   });
 
+  it("throws in production without the production URL, never using localhost", () => {
+    expect(() =>
+      siteOrigin(new Headers({ host: "localhost:3000" }), {
+        VERCEL_ENV: "production",
+        VERCEL_URL: "togetherwedding-abc123.vercel.app",
+      }),
+    ).toThrow("VERCEL_PROJECT_PRODUCTION_URL");
+  });
+
   it("uses the branch URL, then the deployment URL, in preview", () => {
     expect(
       siteOrigin(forged, {

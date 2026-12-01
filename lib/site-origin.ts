@@ -17,8 +17,12 @@ export function siteOrigin(
   headers: HeaderGetter,
   env: Env = process.env,
 ): string {
-  if (env.VERCEL_ENV === "production" && env.VERCEL_PROJECT_PRODUCTION_URL)
+  if (env.VERCEL_ENV === "production") {
+    // Never fall back to localhost here: every real invite would link to it.
+    if (!env.VERCEL_PROJECT_PRODUCTION_URL)
+      throw new Error("VERCEL_PROJECT_PRODUCTION_URL is not set");
     return `https://${env.VERCEL_PROJECT_PRODUCTION_URL}`;
+  }
   if (env.VERCEL_ENV === "preview") {
     const host = env.VERCEL_BRANCH_URL || env.VERCEL_URL;
     if (!host) throw new Error("No Vercel URL to build links from");

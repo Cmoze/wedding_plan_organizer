@@ -362,10 +362,21 @@ function notSentMessage(
 }
 
 /** Emails a saved invite as the signed-in member, through Resend. */
-async function emailInvite(db: Db, inviteId: string) {
+async function emailInvite(
+  db: Db,
+  inviteId: string,
+): Promise<SendInviteResult> {
+  let origin: string;
+  try {
+    origin = siteOrigin(await headers());
+  } catch (e) {
+    // No site URL to link to (a Vercel variable is missing): report a failed send, keep the invite.
+    console.error("invite: can't build the invite link", e);
+    return { ok: false, reason: "failed" };
+  }
   return sendInviteEmail(db, inviteId, {
     sender: sendEmail,
-    origin: siteOrigin(await headers()),
+    origin,
     domains: getInboxDomains(),
   });
 }
