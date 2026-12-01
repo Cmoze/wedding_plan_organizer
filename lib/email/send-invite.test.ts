@@ -151,11 +151,18 @@ describe("sendInviteEmail", () => {
 
   it("doesn't send when the sender is paused by a spam report in any wedding (AC29)", async () => {
     db.isSenderPaused.mockResolvedValue(true);
-    expect(await send()).toEqual({ ok: false, reason: "paused" });
+    expect(await send()).toEqual({ ok: false, reason: "senderPaused" });
     expect(db.isSenderPaused).toHaveBeenCalledWith(
       expect.anything(),
       "user-planner",
     );
+    expect(sender).not.toHaveBeenCalled();
+  });
+
+  it("reports the wedding's pause when the wedding and the sender are both paused", async () => {
+    db.isSendingPaused.mockResolvedValue(true);
+    db.isSenderPaused.mockResolvedValue(true);
+    expect(await send()).toEqual({ ok: false, reason: "paused" });
     expect(sender).not.toHaveBeenCalled();
   });
 

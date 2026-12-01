@@ -352,6 +352,8 @@ function notSentMessage(
       return INVITE_MESSAGES.notAllowed;
     case "paused":
       return INVITE_MESSAGES.paused;
+    case "senderPaused":
+      return INVITE_MESSAGES.senderPaused;
     case "cap":
       return INVITE_MESSAGES.cap;
     case "bounced":

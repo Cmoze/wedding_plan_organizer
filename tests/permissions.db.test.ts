@@ -731,7 +731,7 @@ describe.skipIf(!process.env.RUN_DB_TESTS)(
           const invite = await newInvite(couple);
           expect(await sendInviteEmail(planner, invite.id, deps())).toEqual({
             ok: false,
-            reason: "paused",
+            reason: "senderPaused",
           });
           // The demo wedding itself isn't paused: the couple still sends.
           expect((await sendInviteEmail(couple, invite.id, deps())).ok).toBe(

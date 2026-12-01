@@ -20,6 +20,8 @@ export const INVITE_MESSAGES = {
   cap: "You've sent 30 emails today. You can send more tomorrow. You can still copy the invite link and text it.",
   paused:
     "Sending is paused for this wedding while we look into a problem. You can still copy the invite link and text it.",
+  senderPaused:
+    "Sending is paused for you while we look into a problem. You can still copy the invite link and text it.",
   sentAgain: "Invite sent again.",
   offline: "We couldn't reach Together. Check your connection and try again.",
 } as const;

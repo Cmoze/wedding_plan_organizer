@@ -37,6 +37,7 @@ export type SendInviteResult =
         | "noEmail"
         | "expired"
         | "paused"
+        | "senderPaused"
         | "bounced"
         | "cap"
         | "failed";
@@ -78,11 +79,11 @@ export async function sendInviteEmail(
   if (!deps.domains.primary) return { ok: false, reason: "failed" };
 
   const weddingId = invite.wedding_id;
-  if (
-    (await isSendingPaused(db, weddingId)) ||
-    (await isSenderPaused(db, user.id))
-  )
+  // The wedding's pause is the broader one, so it wins when both apply (design 4.2).
+  if (await isSendingPaused(db, weddingId))
     return { ok: false, reason: "paused" };
+  if (await isSenderPaused(db, user.id))
+    return { ok: false, reason: "senderPaused" };
   if (await isAddressBounced(db, weddingId, invite.email))
     return { ok: false, reason: "bounced" };
   const since = new Date(now.getTime() - DAY_MS);

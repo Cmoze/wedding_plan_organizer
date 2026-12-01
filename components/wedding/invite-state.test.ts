@@ -103,14 +103,15 @@ describe("inviteResultPanel", () => {
     });
   });
 
-  it.each([INVITE_MESSAGES.cap, INVITE_MESSAGES.paused])(
-    "offers only Copy link for %s",
-    (notSent) => {
-      expect(
-        inviteResultPanel({ sent: false, notSent, retry, paused: false }),
-      ).toEqual({ kind: "notSent", lines: [notSent], sendAgain: false });
-    },
-  );
+  it.each([
+    INVITE_MESSAGES.cap,
+    INVITE_MESSAGES.paused,
+    INVITE_MESSAGES.senderPaused,
+  ])("offers only Copy link for %s", (notSent) => {
+    expect(
+      inviteResultPanel({ sent: false, notSent, retry, paused: false }),
+    ).toEqual({ kind: "notSent", lines: [notSent], sendAgain: false });
+  });
 
   it("shows what Send again said when it fails again", () => {
     expect(

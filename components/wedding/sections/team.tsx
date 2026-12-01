@@ -80,8 +80,9 @@ export async function TeamSection({
                 aria-hidden="true"
               />
               <span>
-                Sending is paused for this wedding while we look into a problem.
-                Invites are still saved, and you can copy the link and text it.
+                {weddingPaused
+                  ? "Sending is paused for this wedding while we look into a problem. Invites are still saved, and you can copy the link and text it."
+                  : "Sending is paused for you while we look into a problem. Your invites are still saved, and you can copy the link and text it."}
               </span>
             </p>
           )}

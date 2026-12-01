@@ -168,6 +168,7 @@ describe("createInviteAction", () => {
     ["failed", INVITE_MESSAGES.failed],
     ["cap", INVITE_MESSAGES.cap],
     ["paused", INVITE_MESSAGES.paused],
+    ["senderPaused", INVITE_MESSAGES.senderPaused],
   ])("keeps the invite when the send is %s", async (reason, notSent) => {
     m.sendInviteEmail.mockResolvedValue({ ok: false, reason });
     const state = await createInviteAction({}, invite("a@example.com"));
