@@ -27,7 +27,10 @@ import {
 } from "@/components/wedding/ui";
 import { inviteUrl } from "@/lib/db/invites";
 import type { MemberRole } from "@/lib/db/weddings";
-import { inviteResultPanel } from "@/components/wedding/invite-state";
+import {
+  inviteResultPanel,
+  isAddressError,
+} from "@/components/wedding/invite-state";
 import { INVITE_MESSAGES } from "@/lib/email/invite-messages";
 
 /** The site's origin in the browser, "" while rendering on the server. */
@@ -43,12 +46,6 @@ type InviteState = InviteFormState & {
   /** Counts Invite taps, so the fields and the result panel remount for each one. */
   attempt?: number;
 };
-
-/** Errors about the address itself send focus back to the email box (design 5). */
-const ROLE_ERRORS: string[] = [
-  INVITE_MESSAGES.coupleNotAllowed,
-  INVITE_MESSAGES.notAllowed,
-];
 
 export function InviteForm({
   weddingId,
@@ -81,8 +78,7 @@ export function InviteForm({
   );
   const emailRef = useRef<HTMLInputElement>(null);
   const attempt = state.attempt ?? 0;
-  const addressError =
-    state.error && !ROLE_ERRORS.includes(state.error) ? state.error : undefined;
+  const addressError = isAddressError(state.error) ? state.error : undefined;
   const kept = state.error ? state.values : undefined;
 
   useEffect(() => {

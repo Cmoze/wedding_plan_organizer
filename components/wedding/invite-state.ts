@@ -42,3 +42,15 @@ export function inviteResultPanel(input: {
     sendAgain: failed && !paused && !retry.bounced,
   };
 }
+
+const ADDRESS_ERRORS: string[] = [
+  INVITE_MESSAGES.empty,
+  INVITE_MESSAGES.invalid,
+  INVITE_MESSAGES.inbox,
+  INVITE_MESSAGES.bouncedNew,
+];
+
+/** True for errors about the typed address, which mark the email box and focus it (design 5). */
+export function isAddressError(error: string | undefined): boolean {
+  return !!error && ADDRESS_ERRORS.includes(error);
+}

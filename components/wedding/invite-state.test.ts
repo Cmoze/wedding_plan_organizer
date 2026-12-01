@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   inviteResultPanel,
   inviteRowState,
+  isAddressError,
 } from "@/components/wedding/invite-state";
 import { INVITE_MESSAGES } from "@/lib/email/invite-messages";
 
@@ -124,6 +125,27 @@ describe("inviteResultPanel", () => {
       lines: [INVITE_MESSAGES.bouncedAgain],
       sendAgain: false,
     });
+  });
+});
+
+describe("isAddressError", () => {
+  it.each([
+    INVITE_MESSAGES.empty,
+    INVITE_MESSAGES.invalid,
+    INVITE_MESSAGES.inbox,
+    INVITE_MESSAGES.bouncedNew,
+  ])("marks the email box for %s", (error) => {
+    expect(isAddressError(error)).toBe(true);
+  });
+
+  it.each([
+    INVITE_MESSAGES.offline,
+    INVITE_MESSAGES.notAllowed,
+    INVITE_MESSAGES.coupleNotAllowed,
+    "duplicate key value violates unique constraint",
+    undefined,
+  ])("leaves the email box alone for %s", (error) => {
+    expect(isAddressError(error)).toBe(false);
   });
 });
 
