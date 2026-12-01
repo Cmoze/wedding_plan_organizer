@@ -113,6 +113,13 @@ describe.skipIf(!process.env.RUN_DB_TESTS)(
         signIn("helper@demo.wedding"),
       ]);
       weddingId = (await getMyWeddings(couple))[0].id;
+      // A run cut off before afterAll leaves the outsider behind; remove it first. Only this
+      // exact test address, which no real person uses.
+      const { data: existing } = await admin.auth.admin.listUsers({
+        perPage: 1000,
+      });
+      const leftover = existing?.users.find((u) => u.email === OUTSIDER);
+      if (leftover) await admin.auth.admin.deleteUser(leftover.id);
       const { data, error } = await admin.auth.admin.createUser({
         email: OUTSIDER,
         password: PASSWORD,
@@ -793,33 +800,39 @@ describe.skipIf(!process.env.RUN_DB_TESTS)(
         });
 
         it("blocks a bounced address only in its own wedding (AC23)", async () => {
-          const invite = await newInvite(couple);
-          await sendInviteEmail(couple, invite.id, deps());
-          const { id: providerId } = await sender.mock.results[0].value;
-          await setSendStatus(admin, providerId, "bounced");
-          expect(await isAddressBounced(couple, weddingId, ADDRESS)).toBe(true);
-          // The same address in the planner's other wedding can still be invited.
-          expect(await isAddressBounced(planner, otherWeddingId, ADDRESS)).toBe(
-            false,
-          );
-          const elsewhere = await createInvite(
-            planner,
-            otherWeddingId,
-            "helper",
-            {
-              email: ADDRESS,
-            },
-          );
-          expect(
-            (await sendInviteEmail(planner, elsewhere.id, deps())).ok,
-          ).toBe(true);
-          await admin
-            .from("email_sends")
-            .delete()
-            .eq("wedding_id", otherWeddingId)
-            .like("provider_id", "test-%");
-          await admin.from("invites").delete().eq("id", elsewhere.id);
-          await cleanUp();
+          try {
+            const invite = await newInvite(couple);
+            await sendInviteEmail(couple, invite.id, deps());
+            const { id: providerId } = await sender.mock.results[0].value;
+            await setSendStatus(admin, providerId, "bounced");
+            expect(await isAddressBounced(couple, weddingId, ADDRESS)).toBe(
+              true,
+            );
+            // The same address in the planner's other wedding can still be invited.
+            expect(
+              await isAddressBounced(planner, otherWeddingId, ADDRESS),
+            ).toBe(false);
+            const elsewhere = await createInvite(
+              planner,
+              otherWeddingId,
+              "helper",
+              { email: ADDRESS },
+            );
+            // cleanUp deletes it with the others.
+            inviteIds.push(elsewhere.id);
+            expect(
+              (await sendInviteEmail(planner, elsewhere.id, deps())).ok,
+            ).toBe(true);
+          } finally {
+            // Always clean up, so a failure here can't leave rows behind or leave this
+            // test's calls in the fake sender for the next test.
+            await admin
+              .from("email_sends")
+              .delete()
+              .eq("wedding_id", otherWeddingId)
+              .like("provider_id", "test-%");
+            await cleanUp();
+          }
         });
 
         // Runs last in this block: it changes and then removes the planner's membership in
