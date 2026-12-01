@@ -40,6 +40,14 @@ describe("siteOrigin", () => {
     );
   });
 
+  it("treats VERCEL_ENV=development (a pulled .env) as local", () => {
+    expect(
+      siteOrigin(new Headers({ host: "localhost:3001" }), {
+        VERCEL_ENV: "development",
+      }),
+    ).toBe("http://localhost:3001");
+  });
+
   it("ignores any other host off Vercel", () => {
     expect(siteOrigin(forged, {})).toBe("http://localhost:3000");
     expect(
