@@ -555,6 +555,13 @@ describe.skipIf(!process.env.RUN_DB_TESTS)(
           .from("email_sends")
           .insert({ ...row(), sent_by: coupleId, status: "complained" });
         expect(complained).not.toBeNull();
+        // Dated ahead, a row would count toward the cap forever (review R4).
+        const { error: future } = await couple.from("email_sends").insert({
+          ...row(),
+          sent_by: coupleId,
+          created_at: "2099-01-01T00:00:00Z",
+        });
+        expect(future).not.toBeNull();
         await expect(
           recordSend(couple, {
             ...row(),
