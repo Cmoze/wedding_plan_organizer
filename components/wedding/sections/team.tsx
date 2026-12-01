@@ -7,11 +7,14 @@ import {
   DeleteWeddingButton,
   RoleSelect,
 } from "@/components/wedding/client-forms";
+import { CircleAlert } from "lucide-react";
 import type { WeddingContext } from "@/components/wedding/context";
 import { formatDate, weddingTitle } from "@/components/wedding/format";
+import { LocalDateTime } from "@/components/wedding/inbox-client";
+import { inviteRowState } from "@/components/wedding/invite-state";
 import {
   InviteForm,
-  InviteLinkActions,
+  InviteRowActions,
 } from "@/components/wedding/invite-forms";
 import {
   hasCouple,
@@ -25,6 +28,7 @@ import {
   quietButtonClass,
   secondaryButtonClass,
 } from "@/components/wedding/ui";
+import { getLatestInviteSends, isSendingPaused } from "@/lib/db/email-sends";
 import { listInvites } from "@/lib/db/invites";
 import type { MemberRole, Wedding } from "@/lib/db/weddings";
 
@@ -37,11 +41,16 @@ export async function TeamSection({
   ctx: WeddingContext;
   weddings: (Wedding & { role: MemberRole })[];
 }) {
-  const invites = ctx.canEdit ? await listInvites(ctx.db, ctx.wedding.id) : [];
+  const [invites, sends, paused] = ctx.canEdit
+    ? await Promise.all([
+        listInvites(ctx.db, ctx.wedding.id),
+        getLatestInviteSends(ctx.db, ctx.wedding.id),
+        isSendingPaused(ctx.db, ctx.wedding.id),
+      ])
+    : [[], new Map(), false];
   const isCouple = ctx.me.role === "couple";
   const weddingHasCouple = hasCouple(ctx.members);
   const title = weddingTitle(ctx.wedding);
-  const inviterName = ctx.me.display_name || "We";
   const now = new Date().toISOString();
 
   return (
@@ -53,16 +62,27 @@ export async function TeamSection({
           </CardTitle>
           <p className="mt-1 text-base text-[#695b60]">
             {weddingHasCouple
-              ? "Add their email and we'll write the invite for you."
+              ? "Add their email and choose what they can do."
               : "Neither partner has joined yet. Invite them as Couple and they'll have full control once they join."}{" "}
-            Your email app opens with the message and link ready to send.
+            We&apos;ll email the invite for you, from {title}.
           </p>
+          {paused && (
+            <p className="mt-3 flex items-start gap-2 rounded-xl bg-[#f8e7dc] px-4 py-3 text-base text-[#8a3f1d]">
+              <CircleAlert
+                className="mt-0.5 h-5 w-5 shrink-0"
+                aria-hidden="true"
+              />
+              <span>
+                Sending is paused for this wedding while we look into a problem.
+                Invites are still saved, and you can copy the link and text it.
+              </span>
+            </p>
+          )}
           <InviteForm
             weddingId={ctx.wedding.id}
             roles={invitableRoles(ctx.me.role, weddingHasCouple)}
             defaultRole={weddingHasCouple ? "helper" : "couple"}
-            inviterName={inviterName}
-            weddingTitle={title}
+            paused={paused}
           />
         </Card>
       ) : (
@@ -80,46 +100,92 @@ export async function TeamSection({
           <ul className="mt-4 divide-y divide-[#f0e8ea]">
             {invites.map((invite) => {
               const expired = invite.expires_at < now;
+              const last = sends.get(invite.id);
+              const row = inviteRowState({
+                expired,
+                email: invite.email,
+                lastStatus: last?.status,
+                paused,
+              });
+              const cancel = (
+                <form action={deleteInviteAction}>
+                  <input type="hidden" name="inviteId" value={invite.id} />
+                  <button
+                    type="submit"
+                    aria-label={
+                      invite.email
+                        ? row.remove
+                          ? `Remove the expired invite to ${invite.email}`
+                          : `Cancel the invite to ${invite.email}`
+                        : undefined
+                    }
+                    className={quietButtonClass}
+                  >
+                    {row.remove ? "Remove" : "Cancel invite"}
+                  </button>
+                </form>
+              );
               return (
                 <li
                   key={invite.id}
                   className="flex flex-col gap-3 py-4 lg:flex-row lg:items-center lg:justify-between"
                 >
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-lg font-semibold break-all text-[#35151f]">
                       {invite.email ?? "Anyone with the link"}
                     </p>
-                    <p className="mt-1 flex flex-wrap items-center gap-2 text-base text-[#806c74]">
+                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2 text-base text-[#806c74]">
                       <Badge>{ROLE_INFO[invite.role].label}</Badge>
                       {expired ? (
                         <Badge tone="warn">Expired</Badge>
                       ) : (
-                        <span>
-                          Link works until {formatDate(invite.expires_at)}
-                        </span>
+                        <>
+                          {last && row.showSent && (
+                            <span>
+                              Sent{" "}
+                              <LocalDateTime
+                                iso={last.created_at}
+                                timeZone={ctx.timeZone}
+                              />
+                            </span>
+                          )}
+                          <span>
+                            Link works until {formatDate(invite.expires_at)}
+                          </span>
+                        </>
                       )}
                     </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {!expired && (
-                      <InviteLinkActions
-                        invite={{
-                          token: invite.token,
-                          email: invite.email,
-                          role: invite.role,
-                          expiresAt: invite.expires_at,
-                        }}
-                        inviterName={inviterName}
-                        weddingTitle={title}
-                      />
+                    {row.bounced && (
+                      <div className="mt-2 text-base text-[#8a3f1d]">
+                        <p className="flex items-start gap-2 font-semibold">
+                          <CircleAlert
+                            className="mt-0.5 h-5 w-5 shrink-0"
+                            aria-hidden="true"
+                          />
+                          This address didn&apos;t accept your email.
+                        </p>
+                        <p className="mt-1 text-sm">
+                          Check the address with them, or copy the link and text
+                          it.
+                        </p>
+                      </div>
                     )}
-                    <form action={deleteInviteAction}>
-                      <input type="hidden" name="inviteId" value={invite.id} />
-                      <button type="submit" className={quietButtonClass}>
-                        {expired ? "Remove" : "Cancel invite"}
-                      </button>
-                    </form>
                   </div>
+                  {!row.copyLink ? (
+                    <div className="flex flex-wrap items-center gap-2">
+                      {cancel}
+                    </div>
+                  ) : (
+                    <InviteRowActions
+                      invite={{
+                        id: invite.id,
+                        token: invite.token,
+                        email: invite.email,
+                      }}
+                      canSendAgain={row.sendAgain}
+                      cancel={cancel}
+                    />
+                  )}
                 </li>
               );
             })}

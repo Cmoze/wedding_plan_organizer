@@ -1,20 +1,22 @@
 "use client";
 
-import { Check, Copy, Mail } from "lucide-react";
+import { Check, CircleAlert, Copy, Send } from "lucide-react";
 import {
   useActionState,
   useEffect,
   useRef,
   useState,
   useSyncExternalStore,
+  type ReactNode,
 } from "react";
 import {
   acceptInviteAction,
   createInviteAction,
+  sendInviteAgainAction,
   type FormState,
   type InviteFormState,
+  type SendInviteState,
 } from "@/app/actions";
-import { formatDate } from "@/components/wedding/format";
 import { ROLE_INFO } from "@/components/wedding/roles";
 import {
   Field,
@@ -25,6 +27,8 @@ import {
 } from "@/components/wedding/ui";
 import { inviteUrl } from "@/lib/db/invites";
 import type { MemberRole } from "@/lib/db/weddings";
+import { inviteResultPanel } from "@/components/wedding/invite-state";
+import { INVITE_MESSAGES } from "@/lib/email/invite-messages";
 
 /** The site's origin in the browser, "" while rendering on the server. */
 function useOrigin() {
@@ -35,98 +39,87 @@ function useOrigin() {
   );
 }
 
-type InviteDetails = {
-  token: string;
-  email: string | null;
-  role: MemberRole;
-  expiresAt: string;
+type InviteState = InviteFormState & {
+  /** Counts Invite taps, so the fields and the result panel remount for each one. */
+  attempt?: number;
 };
 
-/** A mailto: link that opens the inviter's own email app with the invite written out. */
-function inviteMailto(
-  origin: string,
-  invite: InviteDetails,
-  inviterName: string,
-  weddingTitle: string,
-) {
-  const link = inviteUrl(origin, invite.token);
-  const role = ROLE_INFO[invite.role];
-  const subject = `Help us plan ${weddingTitle}'s wedding`;
-  const body = [
-    "Hi!",
-    "",
-    `${inviterName} invited you to help plan ${weddingTitle}'s wedding on Together, our wedding planning app.`,
-    `As a ${role.label.toLowerCase()} you can ${role.youCan}.`,
-    "",
-    `Join here: ${link}`,
-    "",
-    ...(invite.email
-      ? [
-          `Create your account (or log in) with this email address, ${invite.email}, so the invite works.`,
-        ]
-      : []),
-    `The link expires on ${formatDate(invite.expiresAt)}.`,
-  ].join("\n");
-  const to = invite.email ? encodeURIComponent(invite.email) : "";
-  return `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-}
+/** Errors about the address itself send focus back to the email box (design 5). */
+const ROLE_ERRORS: string[] = [
+  INVITE_MESSAGES.coupleNotAllowed,
+  INVITE_MESSAGES.notAllowed,
+];
 
 export function InviteForm({
   weddingId,
   roles,
-  inviterName,
-  weddingTitle,
   defaultRole = "helper",
+  paused = false,
 }: {
   weddingId: string;
   roles: MemberRole[];
-  inviterName: string;
-  weddingTitle: string;
   defaultRole?: MemberRole;
+  /** Sending is paused for the wedding (known on load): no Send again. */
+  paused?: boolean;
 }) {
-  const [state, action, pending] = useActionState<InviteFormState, FormData>(
-    createInviteAction,
+  const [state, action, pending] = useActionState<InviteState, FormData>(
+    async (prev, form) => {
+      const attempt = (prev.attempt ?? 0) + 1;
+      try {
+        return { ...(await createInviteAction(prev, form)), attempt };
+      } catch {
+        // The request itself failed (offline). Keep what they typed.
+        const role = roles.find((r) => r === form.get("role")) ?? defaultRole;
+        return {
+          error: INVITE_MESSAGES.offline,
+          values: { email: String(form.get("email") ?? ""), role },
+          attempt,
+        };
+      }
+    },
     {},
   );
-  const formRef = useRef<HTMLFormElement>(null);
-  const origin = useOrigin();
-  const invite = state.invite && {
-    token: state.invite.token,
-    email: state.invite.email,
-    role: state.invite.role,
-    expiresAt: state.invite.expires_at,
-  };
-  const mailto =
-    invite && origin
-      ? inviteMailto(origin, invite, inviterName, weddingTitle)
-      : null;
+  const emailRef = useRef<HTMLInputElement>(null);
+  const attempt = state.attempt ?? 0;
+  const addressError =
+    state.error && !ROLE_ERRORS.includes(state.error) ? state.error : undefined;
+  const kept = state.error ? state.values : undefined;
 
   useEffect(() => {
-    if (!mailto) return;
-    formRef.current?.reset();
-    window.location.href = mailto;
-  }, [mailto]);
+    if (addressError) emailRef.current?.focus();
+  }, [attempt, addressError]);
 
   return (
     <div className="mt-4 space-y-5" data-tour="invite-form">
       <form
-        ref={formRef}
         action={action}
+        aria-busy={pending || undefined}
         className="grid gap-4 sm:grid-cols-[1.4fr_1fr_auto]"
       >
         <input type="hidden" name="weddingId" value={weddingId} />
         <Field label="Their email">
           <input
+            // Remount with what they typed: React resets the form after its action runs.
+            key={`email-${attempt}`}
+            ref={emailRef}
             name="email"
             type="email"
             required
             autoComplete="off"
+            defaultValue={kept?.email ?? ""}
+            aria-invalid={addressError ? true : undefined}
+            aria-describedby={state.error ? "invite-error" : undefined}
             className={inputClass}
-            placeholder="aunt.linda@gmail.com"
+            placeholder="aunt.linda@example.com"
           />
         </Field>
         <Field label="What they can do">
-          <select name="role" defaultValue={defaultRole} className={inputClass}>
+          <select
+            key={`role-${attempt}`}
+            name="role"
+            defaultValue={kept?.role ?? defaultRole}
+            className={inputClass}
+          >
             {roles.map((r) => (
               <option key={r} value={r}>
                 {ROLE_INFO[r].label}
@@ -140,7 +133,7 @@ export function InviteForm({
             disabled={pending}
             className={`${primaryButtonClass} w-full`}
           >
-            {pending ? "Creating..." : "Invite"}
+            {pending ? "Sending..." : "Invite"}
           </button>
         </div>
       </form>
@@ -154,58 +147,143 @@ export function InviteForm({
           </li>
         ))}
       </ul>
-      <FormMessage error={state.error} />
-      {invite && (
-        <div
-          role="status"
-          data-tour="invite-ready"
-          className="space-y-3 rounded-2xl bg-[#f4e7eb] px-5 py-4 text-[#6f1d37]"
-        >
-          <p className="text-base font-semibold">
-            Invite ready for {invite.email}. Your email app should open with the
-            message written for you. Just press send.
-          </p>
-          <InviteLinkActions
-            invite={invite}
-            inviterName={inviterName}
-            weddingTitle={weddingTitle}
-          />
-        </div>
+      <div id="invite-error">
+        <FormMessage error={state.error} />
+      </div>
+      {state.invite && !pending && (
+        <InviteResult
+          key={attempt}
+          invite={state.invite}
+          sent={state.sent === true}
+          notSent={state.notSent}
+          paused={paused}
+        />
       )}
     </div>
   );
 }
 
-/** "Email" (opens the user's email app) and "Copy link" for one invite. */
-export function InviteLinkActions({
+/** The panel under the form after Invite: sent, or saved but not sent (design 2.5). */
+function InviteResult({
   invite,
-  inviterName,
-  weddingTitle,
+  sent,
+  notSent,
+  paused,
 }: {
-  invite: InviteDetails;
-  inviterName: string;
-  weddingTitle: string;
+  invite: { id: string; token: string; email: string | null };
+  sent: boolean;
+  notSent?: string;
+  paused: boolean;
+}) {
+  const [retry, retryAction, retrying] = useActionState<
+    SendInviteState,
+    FormData
+  >(sendAgain, {});
+
+  const panel = inviteResultPanel({ sent, notSent, retry, paused });
+
+  if (panel.kind === "sent") {
+    return (
+      <div
+        role="status"
+        data-tour="invite-sent"
+        className="space-y-3 rounded-2xl bg-[#f4e7eb] px-5 py-4 text-[#6f1d37]"
+      >
+        <p className="flex items-start gap-2 text-base font-semibold wrap-anywhere">
+          <Check className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <span className="min-w-0">Invite sent to {invite.email}.</span>
+        </p>
+        <p className="text-base">
+          If they reply, you&apos;ll see it in your Inbox. Want to text it too?
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <CopyLinkButton token={invite.token} />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      role="alert"
+      data-tour="invite-not-sent"
+      className="space-y-3 rounded-2xl bg-[#f8e7dc] px-5 py-4 text-[#8a3f1d]"
+    >
+      <div className="flex items-start gap-2 text-base wrap-anywhere">
+        <CircleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+        <div className="min-w-0 space-y-1">
+          {panel.lines.map((line, i) => (
+            <p key={line} className={i === 0 ? "font-semibold" : undefined}>
+              {line}
+            </p>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {panel.sendAgain && (
+          <form action={retryAction}>
+            <input type="hidden" name="inviteId" value={invite.id} />
+            <button
+              type="submit"
+              disabled={retrying}
+              className={secondaryButtonClass}
+            >
+              <Send className="mr-2 h-5 w-5" aria-hidden="true" />
+              {retrying ? "Sending..." : "Send again"}
+            </button>
+          </form>
+        )}
+        <CopyLinkButton token={invite.token} />
+      </div>
+    </div>
+  );
+}
+
+/** Send again, turning a failed request (offline) into the design's message. */
+async function sendAgain(
+  prev: SendInviteState,
+  form: FormData,
+): Promise<SendInviteState> {
+  try {
+    return await sendInviteAgainAction(prev, form);
+  } catch {
+    return { error: INVITE_MESSAGES.offline };
+  }
+}
+
+/**
+ * Copy link, with "Copied" for 2 s. If the browser refuses the clipboard, the link shows as
+ * text to copy by hand (design 3.2).
+ */
+export function CopyLinkButton({
+  token,
+  label,
+}: {
+  token: string;
+  /** For rows, which repeat the button: names the address. */
+  label?: string;
 }) {
   const origin = useOrigin();
   const [copied, setCopied] = useState(false);
-  if (!origin) return null;
+  const [failed, setFailed] = useState(false);
+  const link = origin ? inviteUrl(origin, token) : "";
 
   return (
-    <div className="flex flex-wrap gap-2">
-      <a
-        href={inviteMailto(origin, invite, inviterName, weddingTitle)}
-        className={secondaryButtonClass}
-      >
-        <Mail className="mr-2 h-5 w-5" aria-hidden="true" />
-        {invite.email ? "Email the invite" : "Write an email"}
-      </a>
+    <div className="min-w-0">
       <button
         type="button"
+        aria-label={label}
+        disabled={!origin}
         className={secondaryButtonClass}
         onClick={async () => {
-          await navigator.clipboard.writeText(inviteUrl(origin, invite.token));
-          setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
+          try {
+            await navigator.clipboard.writeText(link);
+            setFailed(false);
+            setCopied(true);
+            setTimeout(() => setCopied(false), 2000);
+          } catch {
+            setFailed(true);
+          }
         }}
       >
         {copied ? (
@@ -213,8 +291,81 @@ export function InviteLinkActions({
         ) : (
           <Copy className="mr-2 h-5 w-5" aria-hidden="true" />
         )}
-        {copied ? "Copied" : "Copy link"}
+        <span aria-live="polite">{copied ? "Copied" : "Copy link"}</span>
       </button>
+      {failed && (
+        <div className="mt-2 space-y-1 text-base">
+          <p className="font-mono text-sm break-all text-[#35151f] select-all">
+            {link}
+          </p>
+          <p className="text-[#8a3f1d]">
+            Couldn&apos;t copy. Press and hold the link to copy it.
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Send again and Copy link on a "Waiting to join" row (design 2.2, 3.3). `cancel` is the
+ * row's Cancel invite form, kept last in the button row.
+ */
+export function InviteRowActions({
+  invite,
+  canSendAgain,
+  cancel,
+}: {
+  invite: { id: string; token: string; email: string | null };
+  canSendAgain: boolean;
+  cancel: ReactNode;
+}) {
+  const [state, action, pending] = useActionState<SendInviteState, FormData>(
+    sendAgain,
+    {},
+  );
+  const copyRef = useRef<HTMLDivElement>(null);
+  const showSendAgain = canSendAgain && !!invite.email && !state.bounced;
+
+  useEffect(() => {
+    // Send again just disappeared (bounced): keep focus in the row, on Copy link.
+    if (state.bounced) copyRef.current?.querySelector("button")?.focus();
+  }, [state.bounced]);
+
+  return (
+    <div className="min-w-0 space-y-2">
+      <div className="flex flex-wrap items-start gap-2">
+        {showSendAgain && (
+          <form action={action}>
+            <input type="hidden" name="inviteId" value={invite.id} />
+            <button
+              type="submit"
+              disabled={pending}
+              aria-label={`Send the invite to ${invite.email} again`}
+              className={secondaryButtonClass}
+            >
+              <Send className="mr-2 h-5 w-5" aria-hidden="true" />
+              {pending ? "Sending..." : "Send again"}
+            </button>
+          </form>
+        )}
+        <div ref={copyRef}>
+          <CopyLinkButton
+            token={invite.token}
+            label={
+              invite.email
+                ? `Copy the invite link for ${invite.email}`
+                : "Copy the invite link"
+            }
+          />
+        </div>
+        {cancel}
+      </div>
+      {!pending && (
+        <div className="wrap-anywhere">
+          <FormMessage error={state.error} message={state.message} />
+        </div>
+      )}
     </div>
   );
 }
