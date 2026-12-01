@@ -28,7 +28,11 @@ import {
   quietButtonClass,
   secondaryButtonClass,
 } from "@/components/wedding/ui";
-import { getLatestInviteSends, isSendingPaused } from "@/lib/db/email-sends";
+import {
+  getLatestInviteSends,
+  isSenderPaused,
+  isSendingPaused,
+} from "@/lib/db/email-sends";
 import { listInvites } from "@/lib/db/invites";
 import type { MemberRole, Wedding } from "@/lib/db/weddings";
 
@@ -41,13 +45,16 @@ export async function TeamSection({
   ctx: WeddingContext;
   weddings: (Wedding & { role: MemberRole })[];
 }) {
-  const [invites, sends, paused] = ctx.canEdit
+  const [invites, sends, weddingPaused, iAmPaused] = ctx.canEdit
     ? await Promise.all([
         listInvites(ctx.db, ctx.wedding.id),
         getLatestInviteSends(ctx.db, ctx.wedding.id),
         isSendingPaused(ctx.db, ctx.wedding.id),
+        // A spam report on anything they sent pauses them everywhere (AC29).
+        isSenderPaused(ctx.db, ctx.me.user_id),
       ])
-    : [[], new Map(), false];
+    : [[], new Map(), false, false];
+  const paused = weddingPaused || iAmPaused;
   const isCouple = ctx.me.role === "couple";
   const weddingHasCouple = hasCouple(ctx.members);
   const title = weddingTitle(ctx.wedding);

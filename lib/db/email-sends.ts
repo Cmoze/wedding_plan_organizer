@@ -19,6 +19,37 @@ export async function countSendsSince(
   return count ?? 0;
 }
 
+/**
+ * How many emails this person sent since `since`, in every wedding (AC28). Reads only their
+ * own rows (RLS: senders can read their own sends).
+ */
+export async function countSendsBySenderSince(
+  db: Db,
+  userId: string,
+  since: Date,
+): Promise<number> {
+  const { count, error } = await db
+    .from("email_sends")
+    .select("id", { count: "exact", head: true })
+    .eq("sent_by", userId)
+    .gte("created_at", since.toISOString());
+  unwrap({ data: null, error });
+  return count ?? 0;
+}
+
+/** A spam report on anything this person sent pauses their sending in every wedding (AC29). */
+export async function isSenderPaused(db: Db, userId: string): Promise<boolean> {
+  const rows = unwrap(
+    await db
+      .from("email_sends")
+      .select("id")
+      .eq("sent_by", userId)
+      .eq("status", "complained")
+      .limit(1),
+  );
+  return rows.length > 0;
+}
+
 /** A spam report on any of the wedding's emails pauses its sending until the builder clears it. */
 export async function isSendingPaused(
   db: Db,

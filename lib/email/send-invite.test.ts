@@ -6,6 +6,8 @@ const db = vi.hoisted(() => ({
   getMyMembership: vi.fn(),
   getWedding: vi.fn(),
   isSendingPaused: vi.fn(),
+  isSenderPaused: vi.fn(),
+  countSendsBySenderSince: vi.fn(),
   isAddressBounced: vi.fn(),
   countSendsSince: vi.fn(),
   recordSend: vi.fn(),
@@ -22,6 +24,8 @@ vi.mock("@/lib/db/weddings", () => ({
 }));
 vi.mock("@/lib/db/email-sends", () => ({
   isSendingPaused: db.isSendingPaused,
+  isSenderPaused: db.isSenderPaused,
+  countSendsBySenderSince: db.countSendsBySenderSince,
   isAddressBounced: db.isAddressBounced,
   countSendsSince: db.countSendsSince,
   recordSend: db.recordSend,
@@ -68,6 +72,8 @@ beforeEach(() => {
     email_slug: "maya-jordan",
   });
   db.isSendingPaused.mockResolvedValue(false);
+  db.isSenderPaused.mockResolvedValue(false);
+  db.countSendsBySenderSince.mockResolvedValue(0);
   db.isAddressBounced.mockResolvedValue(false);
   db.countSendsSince.mockResolvedValue(0);
   db.recordSend.mockResolvedValue(undefined);
@@ -141,6 +147,29 @@ describe("sendInviteEmail", () => {
     db.isSendingPaused.mockResolvedValue(true);
     expect(await send()).toEqual({ ok: false, reason: "paused" });
     expect(sender).not.toHaveBeenCalled();
+  });
+
+  it("doesn't send when the sender is paused by a spam report in any wedding (AC29)", async () => {
+    db.isSenderPaused.mockResolvedValue(true);
+    expect(await send()).toEqual({ ok: false, reason: "paused" });
+    expect(db.isSenderPaused).toHaveBeenCalledWith(
+      expect.anything(),
+      "user-planner",
+    );
+    expect(sender).not.toHaveBeenCalled();
+  });
+
+  it("stops at the per-person cap across weddings (AC28)", async () => {
+    db.countSendsBySenderSince.mockResolvedValue(DAILY_CAP);
+    expect(await send()).toEqual({ ok: false, reason: "cap" });
+    expect(db.countSendsBySenderSince).toHaveBeenCalledWith(
+      expect.anything(),
+      "user-planner",
+      new Date("2026-11-30T22:42:00Z"),
+    );
+    db.countSendsBySenderSince.mockResolvedValue(DAILY_CAP - 1);
+    expect((await send()).ok).toBe(true);
+    expect(sender).toHaveBeenCalledTimes(1);
   });
 
   it("doesn't send to an address that bounced in this wedding", async () => {

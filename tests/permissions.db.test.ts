@@ -629,6 +629,130 @@ describe.skipIf(!process.env.RUN_DB_TESTS)(
         expect(sender).toHaveBeenCalledTimes(1);
         await cleanUp();
       });
+
+      describe("per person, across weddings (AC28, AC29)", () => {
+        // A second wedding the planner set up, so their sends span two weddings.
+        let otherWeddingId: string;
+        let plannerId: string;
+
+        beforeAll(async () => {
+          plannerId = (await getMyMembership(planner, weddingId))!.user_id;
+          otherWeddingId = (
+            await createWedding(planner, {
+              partner1Name: "Test Other (delete me)",
+              displayName: "Test Planner",
+              role: "planner",
+            })
+          ).id;
+        });
+
+        afterAll(async () => {
+          // Deleting the wedding removes its email_sends rows too (on delete cascade).
+          if (otherWeddingId)
+            await admin.from("weddings").delete().eq("id", otherWeddingId);
+        });
+
+        it("each person reads their own sends in any wedding, and no one else's", async () => {
+          const helperId = (await getMyMembership(helper, weddingId))!.user_id;
+          await admin.from("email_sends").insert([
+            {
+              wedding_id: otherWeddingId,
+              to_address: "own-read-test@example.com",
+              sent_by: plannerId,
+              provider_id: `test-${crypto.randomUUID()}`,
+            },
+            {
+              wedding_id: weddingId,
+              to_address: "own-read-test@example.com",
+              sent_by: helperId,
+              provider_id: `test-${crypto.randomUUID()}`,
+            },
+          ]);
+          // The planner sees their row in the other wedding; the couple doesn't.
+          const { data: plannerRows } = await planner
+            .from("email_sends")
+            .select("wedding_id")
+            .eq("wedding_id", otherWeddingId);
+          expect(plannerRows).toHaveLength(1);
+          const { data: coupleRows } = await couple
+            .from("email_sends")
+            .select("id")
+            .eq("wedding_id", otherWeddingId);
+          expect(coupleRows).toEqual([]);
+          // A helper sees only the row with their own name on it, not the wedding's others.
+          const { data: helperRows } = await helper
+            .from("email_sends")
+            .select("sent_by");
+          expect(helperRows!.every((r) => r.sent_by === helperId)).toBe(true);
+          await admin
+            .from("email_sends")
+            .delete()
+            .like("provider_id", "test-%")
+            .in("wedding_id", [weddingId, otherWeddingId]);
+        });
+
+        it("stops a person's 31st email in 24 hours across weddings (AC28)", async () => {
+          const { error } = await admin.from("email_sends").insert(
+            Array.from({ length: 30 }, () => ({
+              wedding_id: otherWeddingId,
+              to_address: "person-cap-test@example.com",
+              sent_by: plannerId,
+              provider_id: `test-${crypto.randomUUID()}`,
+            })),
+          );
+          expect(error).toBeNull();
+          // The demo wedding is far under its own cap, but the planner isn't.
+          const invite = await newInvite(couple);
+          expect(await sendInviteEmail(planner, invite.id, deps())).toEqual({
+            ok: false,
+            reason: "cap",
+          });
+          // The couple, who sent none of them, still can.
+          expect((await sendInviteEmail(couple, invite.id, deps())).ok).toBe(
+            true,
+          );
+          await admin
+            .from("email_sends")
+            .delete()
+            .eq("wedding_id", otherWeddingId)
+            .like("provider_id", "test-%");
+          await cleanUp();
+        });
+
+        it("pauses a person everywhere after a spam report on anything they sent (AC29)", async () => {
+          const providerId = `test-${crypto.randomUUID()}`;
+          await admin.from("email_sends").insert({
+            wedding_id: otherWeddingId,
+            to_address: "person-pause-test@example.com",
+            sent_by: plannerId,
+            provider_id: providerId,
+          });
+          await setSendStatus(admin, providerId, "complained");
+          const invite = await newInvite(couple);
+          expect(await sendInviteEmail(planner, invite.id, deps())).toEqual({
+            ok: false,
+            reason: "paused",
+          });
+          // The demo wedding itself isn't paused: the couple still sends.
+          expect((await sendInviteEmail(couple, invite.id, deps())).ok).toBe(
+            true,
+          );
+          // Cleared the same way: the builder changes the row's status.
+          await admin
+            .from("email_sends")
+            .update({ status: "sent" })
+            .eq("provider_id", providerId);
+          expect((await sendInviteEmail(planner, invite.id, deps())).ok).toBe(
+            true,
+          );
+          await admin
+            .from("email_sends")
+            .delete()
+            .eq("wedding_id", otherWeddingId)
+            .like("provider_id", "test-%");
+          await cleanUp();
+        });
+      });
     });
 
     describe("couple", () => {

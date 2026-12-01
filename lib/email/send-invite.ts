@@ -1,8 +1,10 @@
 import { weddingTitle } from "@/components/wedding/format";
 import { getCurrentUser } from "@/lib/db/auth";
 import {
+  countSendsBySenderSince,
   countSendsSince,
   isAddressBounced,
+  isSenderPaused,
   isSendingPaused,
   recordSend,
 } from "@/lib/db/email-sends";
@@ -13,7 +15,8 @@ import type { InboxDomains } from "@/lib/email/domains";
 import { fromHeader } from "@/lib/email/from-header";
 import { inviteEmail } from "@/lib/email/invite-email";
 
-/** A wedding can send this many emails in any 24 hours (spec 004, AC20). */
+/** A wedding, and a person across all their weddings, can send this many emails in any 24
+ * hours (spec 004, AC20 and AC28). */
 export const DAILY_CAP = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -44,8 +47,9 @@ export type SendInviteResult =
  * signed-in member (`db` is their own client, so RLS applies throughout).
  *
  * Checks, in order, before anything is sent: the invite is visible to them (couple or planner
- * of its wedding), it has an address and is still open, sending isn't paused, the address
- * hasn't bounced, and the wedding is under its cap. `sender` is injected so tests never reach
+ * of its wedding), it has an address and is still open, sending isn't paused for the wedding
+ * or for them (a spam report on anything they sent, AC29), the address hasn't bounced, and
+ * both the wedding and they are under the cap (AC20, AC28). `sender` is injected so tests never reach
  * Resend.
  */
 export async function sendInviteEmail(
@@ -74,16 +78,20 @@ export async function sendInviteEmail(
   if (!deps.domains.primary) return { ok: false, reason: "failed" };
 
   const weddingId = invite.wedding_id;
-  if (await isSendingPaused(db, weddingId))
+  if (
+    (await isSendingPaused(db, weddingId)) ||
+    (await isSenderPaused(db, user.id))
+  )
     return { ok: false, reason: "paused" };
   if (await isAddressBounced(db, weddingId, invite.email))
     return { ok: false, reason: "bounced" };
-  const sent = await countSendsSince(
-    db,
-    weddingId,
-    new Date(now.getTime() - DAY_MS),
-  );
-  if (sent >= (deps.cap ?? DAILY_CAP)) return { ok: false, reason: "cap" };
+  const since = new Date(now.getTime() - DAY_MS);
+  const cap = deps.cap ?? DAILY_CAP;
+  const [byWedding, bySender] = await Promise.all([
+    countSendsSince(db, weddingId, since),
+    countSendsBySenderSince(db, user.id, since),
+  ]);
+  if (byWedding >= cap || bySender >= cap) return { ok: false, reason: "cap" };
 
   const wedding = await getWedding(db, weddingId);
   const title = weddingTitle(wedding);
