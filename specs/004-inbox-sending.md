@@ -1,9 +1,9 @@
 # Spec 004: Send and reply from the wedding inbox
 
 **Status:** In progress. Step 1 (domain and DNS) done 2026-11-25. Steps 2 and 3 (inbox on the
-new domain; invites that send themselves) built and in QA's live checks as of 2026-12-01; not
-signed off: AC11 open (B1, Gmail spam from the new domain's age; retest around 2026-12-08),
-AC12 and AC29 still to run on live. Their data change (`email_sends`) approved by the builder 2026-11-30. Steps 4 to 7 (replies and new email) not started.
+new domain; invites that send themselves) built and live; AC12 and AC29 passed on live
+2026-12-01. Not signed off: only AC11 blocks it (B1, Gmail spam from the new domain's age;
+retest around 2026-12-08). Their data change (`email_sends`) approved by the builder 2026-11-30. Steps 4 to 7 (replies and new email) not started.
 **Date:** 2026-11-25 (steps 2 and 3 added 2026-11-30)
 
 ## Progress
@@ -52,13 +52,20 @@ inbox (+couple1)" and so on. The `resend.dev` addresses are Resend's test addres
     - `bounced@resend.dev` (bounced);
     - `complained@resend.dev` (spam report, cleared by setting its status back to `sent`);
     - `delivered+paused@resend.dev` (saved while paused, never sent);
-    - a mail-tester.com address (sent from local dev on 8c26064).
+    - a mail-tester.com address (sent from local dev on 8c26064);
+    - `complained+ac29@resend.dev` (spam report for AC29, cleared).
+  - Member: the builder's test inbox (+invite1) account, now a helper.
   - Its `email_sends` rows.
   - Inbox emails: "Live check 1 (new domain)", "Live check 2 (+tag)", "Live check 3 (old
     domain)", and "Re: You're invited to help plan ctest & dtest's wedding".
-- **Keep until AC11, AC12 and AC29 are signed off:** the `ctest-dtest` wedding, its (+couple2)
-  account, and the (+invite1) invite. They're needed for the AC12 sign-up and the AC29 and
-  AC11 retests (around 2026-12-08).
+- **Wedding "Test Kim & Test Lee"** (slug `test-kim-test-lee`): created 2026-12-01 on the live
+  site for AC29. Couple account: the builder's test inbox (+invite1); Planner: (+couple2).
+  Invites to `delivered+ac29@resend.dev` (saved while paused) and `delivered@resend.dev`
+  (sent), and their `email_sends` rows.
+- **Test accounts to delete:** (+couple1), (+couple2) and (+invite1).
+- **Keep until AC11 is settled (retest around 2026-12-08):** the `ctest-dtest` and
+  `test-kim-test-lee` weddings, the (+couple2) and (+invite1) accounts, and everything listed
+  under them. AC12 and AC29 passed on live 2026-12-01.
 - **Older, from spec 006:** the pending invite to an `email.com` address in "Pilot & Smith" is
   still there. It won't be emailed unless someone taps Send again. Cancel it.
 - **How to remove:** deleting a wedding in Team > Danger zone removes its invites,
@@ -524,12 +531,11 @@ Still open (2026-12-01):
   open.** QA retests Gmail placement **around 2026-12-08** (QA's E7b), sending to a Gmail
   account that has never received Together mail, once the domain is older than 7 days.
   Meanwhile, pilot couples are told to check spam, or to use Copy link and text the invite.
-  The PM's sign-off covers all 29 ACs, so it waits on AC11 passing at that retest, as well as
-  on AC12 and AC29 on live.
-- **AC29 on live (QA's E14):** test:db passes, but the AC calls for a live check with an
-  account in two test weddings. The main session is arranging that account with the human.
-- **AC12 on live (QA's E15):** waiting on the human to sign up as the invitee from a live
-  invite link.
+  The PM's sign-off covers all 29 ACs, so it waits on AC11 passing at that retest.
+- **Settled 2026-12-01:** AC29 passed on live (QA's E14, an account in two test weddings), and
+  AC12 passed on live (QA's E15, both a new sign-up and an existing account logging in). QA
+  reports 28 of 29 ACs pass; details in `docs/qa/004-inbox-sending.md`. B1 (AC11) is the only
+  open bug.
 
 ## Build order
 
