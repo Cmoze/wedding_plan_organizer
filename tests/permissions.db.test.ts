@@ -752,6 +752,136 @@ describe.skipIf(!process.env.RUN_DB_TESTS)(
             .like("provider_id", "test-%");
           await cleanUp();
         });
+
+        it("stays paused in a wedding they join after the spam report (AC29)", async () => {
+          const providerId = `test-${crypto.randomUUID()}`;
+          await admin.from("email_sends").insert({
+            wedding_id: otherWeddingId,
+            to_address: "join-pause-test@example.com",
+            sent_by: plannerId,
+            provider_id: providerId,
+          });
+          await setSendStatus(admin, providerId, "complained");
+          // Only now does the planner join a third wedding, set up by the couple.
+          const third = await createWedding(couple, {
+            partner1Name: "Test Third (delete me)",
+          });
+          try {
+            const join = await createInvite(couple, third.id, "planner");
+            await acceptInvite(planner, join.token);
+            const invite = await createInvite(planner, third.id, "helper", {
+              email: ADDRESS,
+            });
+            expect(await sendInviteEmail(planner, invite.id, deps())).toEqual({
+              ok: false,
+              reason: "senderPaused",
+            });
+            // The new wedding itself isn't paused.
+            expect((await sendInviteEmail(couple, invite.id, deps())).ok).toBe(
+              true,
+            );
+          } finally {
+            // Cascades to its invites, members and email_sends.
+            await admin.from("weddings").delete().eq("id", third.id);
+            await admin
+              .from("email_sends")
+              .delete()
+              .eq("wedding_id", otherWeddingId)
+              .like("provider_id", "test-%");
+            await cleanUp();
+          }
+        });
+
+        it("blocks a bounced address only in its own wedding (AC23)", async () => {
+          const invite = await newInvite(couple);
+          await sendInviteEmail(couple, invite.id, deps());
+          const { id: providerId } = await sender.mock.results[0].value;
+          await setSendStatus(admin, providerId, "bounced");
+          expect(await isAddressBounced(couple, weddingId, ADDRESS)).toBe(true);
+          // The same address in the planner's other wedding can still be invited.
+          expect(await isAddressBounced(planner, otherWeddingId, ADDRESS)).toBe(
+            false,
+          );
+          const elsewhere = await createInvite(
+            planner,
+            otherWeddingId,
+            "helper",
+            {
+              email: ADDRESS,
+            },
+          );
+          expect(
+            (await sendInviteEmail(planner, elsewhere.id, deps())).ok,
+          ).toBe(true);
+          await admin
+            .from("email_sends")
+            .delete()
+            .eq("wedding_id", otherWeddingId)
+            .like("provider_id", "test-%");
+          await admin.from("invites").delete().eq("id", elsewhere.id);
+          await cleanUp();
+        });
+
+        // Runs last in this block: it changes and then removes the planner's membership in
+        // the other wedding.
+        it("counts and shows a person's own sends after they're made a helper or leave (AC28)", async () => {
+          const coupleId = (await getMyMembership(couple, weddingId))!.user_id;
+          const { error } = await admin.from("email_sends").insert([
+            ...Array.from({ length: 30 }, () => ({
+              wedding_id: otherWeddingId,
+              to_address: "former-member-test@example.com",
+              sent_by: plannerId,
+              provider_id: `test-${crypto.randomUUID()}`,
+            })),
+            // Someone else's send in that wedding, which the planner must not see once out.
+            {
+              wedding_id: otherWeddingId,
+              to_address: "someone-elses-test@example.com",
+              sent_by: coupleId,
+              provider_id: `test-${crypto.randomUUID()}`,
+            },
+          ]);
+          expect(error).toBeNull();
+          const invite = await newInvite(couple);
+          const ownRows = async () =>
+            (
+              await planner
+                .from("email_sends")
+                .select("sent_by")
+                .eq("wedding_id", otherWeddingId)
+            ).data ?? [];
+
+          // Made a helper there.
+          await admin
+            .from("members")
+            .update({ role: "helper" })
+            .eq("wedding_id", otherWeddingId)
+            .eq("user_id", plannerId);
+          expect(await sendInviteEmail(planner, invite.id, deps())).toEqual({
+            ok: false,
+            reason: "cap",
+          });
+          let rows = await ownRows();
+          expect(rows).toHaveLength(30);
+          expect(rows.every((r) => r.sent_by === plannerId)).toBe(true);
+
+          // Left, or removed (the same thing for the data: no membership row).
+          await admin
+            .from("members")
+            .delete()
+            .eq("wedding_id", otherWeddingId)
+            .eq("user_id", plannerId);
+          expect(await sendInviteEmail(planner, invite.id, deps())).toEqual({
+            ok: false,
+            reason: "cap",
+          });
+          rows = await ownRows();
+          expect(rows).toHaveLength(30);
+          expect(rows.every((r) => r.sent_by === plannerId)).toBe(true);
+          expect(sender).not.toHaveBeenCalled();
+          // afterAll deletes the other wedding, and its rows with it.
+          await cleanUp();
+        });
       });
     });
 
