@@ -1,8 +1,9 @@
 # Spec 004: Send and reply from the wedding inbox
 
 **Status:** In progress. Step 1 (domain and DNS) done 2026-11-25. Steps 2 and 3 (inbox on the
-new domain; invites that send themselves) specced 2026-11-30 and in design; their data change
-(`email_sends`) approved by the builder 2026-11-30. Steps 4 to 7 (replies and new email) not started.
+new domain; invites that send themselves) built and in QA's live checks as of 2026-12-01; not
+signed off: AC11 fails (B1, Gmail spam; a fix is being tried), AC12 and AC29 still to run on
+live. Their data change (`email_sends`) approved by the builder 2026-11-30. Steps 4 to 7 (replies and new email) not started.
 **Date:** 2026-11-25 (steps 2 and 3 added 2026-11-30)
 
 ## Progress
@@ -474,7 +475,28 @@ Resolved 2026-11-30:
   to join." The keep-the-invite rule (AC19, AC20) covers send failures and the cap, not an
   address known not to work.
 
-Still open: none for steps 2 and 3.
+Still open (2026-12-01):
+
+- **AC11 fails (QA's B1):** on live, the invite landed in Gmail spam although SPF, DKIM and
+  DMARC all pass. The human's decision (2026-12-01): **try a fix, then decide.**
+  1. The Developer makes one structural change: the HTML part becomes a full HTML document,
+     wording unchanged. It goes through the Reviewer.
+  2. The main session sends one invite from the local dev server (same Resend domain) to a
+     mail-tester.com address (approved by the human) and brings the score to the human.
+  3. The human then decides AC11: pass after a retest, or what to do next.
+  If the score points at the content, rewriting the email (plainer subject with the couple's
+  names, fewer links; PM's suggestion) is the next option. **Not approved yet.** AC11 stays
+  failing, and the PM doesn't sign off, until it passes or the human changes it.
+  **Retest result (2026-12-01, build 8c26064):** mail-tester.com scored **9.5/10** (the bar
+  for replies in "Definition of done" is 9/10). The only penalty was `FROM_FMBLA_NEWDOM`:
+  the domain was registered in the last 7 days (`togetherwed.com`, 2026-11-25). Content and
+  authentication are clean. So Gmail's spam placement comes from the domain's age and
+  reputation, not from the code or the wording, and a content rewrite isn't indicated.
+  Waiting on the human's decision for AC11.
+- **AC29 on live (QA's E14):** test:db passes, but the AC calls for a live check with an
+  account in two test weddings. The main session is arranging that account with the human.
+- **AC12 on live (QA's E15):** waiting on the human to sign up as the invitee from a live
+  invite link.
 
 ## Build order
 
