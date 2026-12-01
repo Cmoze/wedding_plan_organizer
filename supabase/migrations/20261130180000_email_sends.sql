@@ -4,6 +4,8 @@
 -- counts a wedding's rows from the last 24 hours; an invite's newest row is its "last sent";
 -- a bounced row blocks that address for that wedding; a complained row pauses the wedding's
 -- sending until the builder changes its status in the Supabase dashboard.
+-- Per person too (AC28, AC29): at most 30 sends in 24 hours across all their weddings, and a
+-- spam report on anything they sent pauses their sending in every wedding, cleared the same way.
 --
 -- emails.message_id: the received email's Message-ID header, so one message delivered twice
 -- (sent to a wedding on both inbox domains) is saved once. Old rows stay null.
@@ -33,6 +35,12 @@ alter table public.email_sends enable row level security;
 create policy "editors can read" on public.email_sends
   for select to authenticated
   using ((select private.can_edit(wedding_id)));
+
+-- Everyone can read the sends they made themselves, in any wedding, so their own cap and
+-- pause count across weddings (including ones they've since left).
+create policy "senders can read their own sends" on public.email_sends
+  for select to authenticated
+  using (sent_by = (select auth.uid()));
 
 -- The couple and planners record their own sends, as 'sent', for an invite in the same
 -- wedding (or none). Nobody signed in can update or delete; the bounce and spam-report
