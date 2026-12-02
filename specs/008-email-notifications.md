@@ -24,7 +24,7 @@ Plain, personal-looking emails sent via Resend from `"Together" <noreply@mail.to
 
 ### 2. Weekly summary email (couple only)
 
-- **Vercel Cron** (`vercel.json`, Mondays `0 15 * * 1`, authenticated via `Authorization: Bearer <CRON_SECRET>`) runs `GET /api/cron/weekly-digest`.
+- **Vercel Cron** (`vercel.json`, Fridays `0 15 * * 5`, authenticated via `Authorization: Bearer <CRON_SECRET>`) runs `GET /api/cron/weekly-digest`.
 - For each non-demo, non-test wedding (skipping `@demo.wedding` and `"Test..."` weddings), checks each **couple** member (`role = 'couple'`) with `email_notifications = true` who hasn't received a digest in the last 6 days (`last_digest_sent_at`).
 - Counts:
   - Unread received emails in the Inbox (`direction = 'received'`, `is_read = false`)
