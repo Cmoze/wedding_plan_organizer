@@ -537,10 +537,22 @@ Still open (2026-12-01):
   reports 28 of 29 ACs pass; details in `docs/qa/004-inbox-sending.md`. B1 (AC11) is the only
   open bug.
 
-## Step 6a: write a new email from the Inbox (draft 2026-12-02, needs the builder's OK)
+## Step 6a: write a new email from the Inbox (approved 2026-12-02)
 
 Built without the agent team (builder, 2026-12-02). Replies and threading (build step 5) stay
 separate; this step is only a brand-new email.
+
+**Progress (2026-12-02):** spec and migration approved by the builder; built in the
+`004-inbox-sending` worktree (`f9b8958`); migration `20261202120000_sent_emails.sql` applied
+to the dev project (which also backs the live site) with the builder's go-ahead; types
+regenerated (`8f13ae0`). `check.sh` 245 passed; `npm run test:db` 46/46 (4 new for sent
+emails). Checked on the local dev server (port 3004, the `ctest-dtest` test wedding, signed
+in as its couple): Received tab unchanged; New email refused the wedding's own inbox address
+with the typed text kept and focus on To; a send to `delivered@resend.dev` showed "Sent to
+delivered@resend.dev.", appeared under Sent ("To … · Sent by ctest"), opened with the To line
+and escaped HTML, and Resend reports it delivered; 375 px has no sideways scroll and 48 px
+buttons. Not checked in a browser: the helper view (covered by test:db) and a bounced sent
+email (covered by the shared checks). Not landed yet.
 
 ### Problem
 
