@@ -1,4 +1,5 @@
 import {
+  DbError,
   unwrap,
   type Db,
   type Tables,
@@ -15,23 +16,63 @@ import {
 export const EMAIL_ATTACHMENTS_BUCKET = "email-attachments";
 
 export type Email = Tables<"emails">;
+export type EmailDirection = "received" | "sent";
 export type EmailSummary = Pick<
   Email,
-  "id" | "from_address" | "from_name" | "subject" | "received_at" | "is_read"
+  | "id"
+  | "from_address"
+  | "from_name"
+  | "to_address"
+  | "subject"
+  | "received_at"
+  | "is_read"
+  | "direction"
+  | "sent_by"
 >;
 
-/** Inbox list, newest first (no bodies). */
+/** One Inbox tab's list, newest first (no bodies). Received is the default (N8). */
 export async function getEmails(
   db: Db,
   weddingId: string,
+  direction: EmailDirection = "received",
 ): Promise<EmailSummary[]> {
   return unwrap(
     await db
       .from("emails")
-      .select("id, from_address, from_name, subject, received_at, is_read")
+      .select(
+        "id, from_address, from_name, to_address, subject, received_at, is_read, direction, sent_by",
+      )
       .eq("wedding_id", weddingId)
+      .eq("direction", direction)
       .order("received_at", { ascending: false }),
   );
+}
+
+/**
+ * Couple or planner, right after a new email went out (spec 004, step 6a): saves it in the
+ * Inbox as sent and read, as themselves. Returns its id.
+ */
+export async function saveSentEmail(
+  db: Db,
+  email: {
+    wedding_id: string;
+    from_address: string;
+    from_name: string;
+    to_address: string;
+    subject: string;
+    body_text: string;
+    body_html: string;
+    sent_by: string;
+  },
+): Promise<string> {
+  const { data, error } = await db
+    .from("emails")
+    .insert({ ...email, direction: "sent", is_read: true })
+    .select("id")
+    .single();
+  if (error) throw new DbError(error.message, error.code);
+  if (!data) throw new DbError("The sent email wasn't saved");
+  return data.id;
 }
 
 export async function getEmail(db: Db, emailId: string): Promise<Email> {

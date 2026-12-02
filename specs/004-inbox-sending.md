@@ -537,6 +537,75 @@ Still open (2026-12-01):
   reports 28 of 29 ACs pass; details in `docs/qa/004-inbox-sending.md`. B1 (AC11) is the only
   open bug.
 
+## Step 6a: write a new email from the Inbox (draft 2026-12-02, needs the builder's OK)
+
+Built without the agent team (builder, 2026-12-02). Replies and threading (build step 5) stay
+separate; this step is only a brand-new email.
+
+### Problem
+
+The couple can now receive vendor mail in Together and send invites from it, but to email a
+vendor first ("Do you have June 12 open?") they still use their own email. That message and
+the vendor's answer then live in one person's inbox, and the people helping never see them.
+No tester asked for this yet (see Problem above); the builder wants it for the pilot.
+
+### User stories
+
+- As one of the couple, I want to email a vendor from our wedding address, so their reply
+  lands where everyone helping can see it.
+- As a planner, I want to email a vendor for the couple, from the couple's names, without
+  handing out my own email.
+- As a helper, I want to see what was sent and to whom, so I'm not asking the same question
+  twice; I don't need to send.
+
+### Acceptance criteria
+
+- **N1.** The couple and planners see a **New email** button on the Inbox; helpers don't. The
+  server refuses a send from a helper (`npm run test:db`).
+- **N2.** New email opens a form: **To** (one address), **Subject**, **Message**, and Send and
+  Cancel. All three are required; the message keeps line breaks. Cancel closes it.
+- **N3.** It goes out from the couple's names at the wedding address, e.g. `"Maya & Jordan"
+  <maya-jordan@mail.togetherwed.com>`, as plain text plus simple HTML (paragraphs only, no
+  images or tracking), through the same path as invites.
+- **N4.** The same checks as invites apply, with the same messages: the wedding's or the
+  sender's spam pause, an address that bounced in this wedding, a wedding inbox address on
+  either domain, and the shared caps (30 a day per wedding and per person, counting invites
+  and new emails together).
+- **N5.** On success the form closes and "Sent to {address}." shows. The email appears in the
+  Inbox under a **Sent** tab, showing who it went to, "Sent by {name}" and the time, and opens
+  like a received email (subject, message, To).
+- **N6.** If it can't be sent (send failed, cap, pause, bounced address), nothing is saved as
+  sent, the form stays open with everything typed, and the message says why.
+- **N7.** If the address bounces later, the sent email shows "This address didn't accept your
+  email." and later emails or invites to it in this wedding are refused (as AC23).
+- **N8.** The Inbox has two tabs, **Received** (today's list, the default) and **Sent**.
+  Everyone in the wedding, helpers included, can read both.
+- **N9.** A vendor's reply to a sent email lands in Received like any other email (it already
+  does; checked once on live).
+- **N10.** Works at 375 px: the form fields are full width and buttons at least 44 px tall.
+- **N11.** `./scripts/check.sh` passes, with unit tests for building the email and checking
+  the form, and `npm run test:db` covers who can save a sent email.
+
+### Data (needs the builder's OK; applying it needs a separate go-ahead)
+
+One migration:
+
+- `emails.direction` text, `'received'` or `'sent'`, default `'received'` (every existing row
+  stays received).
+- `emails.sent_by` uuid, references the user who sent it (on delete set null); null for
+  received mail.
+- `email_sends.email_id` uuid, references `emails (id)` on delete set null, so a bounce finds
+  the sent email it belongs to.
+- **Rules:** the couple and planners of the wedding can insert an `emails` row only with
+  `direction = 'sent'` and `sent_by` = themselves, naming only the columns the form fills
+  (as R4 did for `email_sends`). Reading, updating and deleting stay as they are. Received
+  mail is still saved only by the webhook.
+
+### Out of scope
+
+Replies and threading (step 5), more than one recipient, CC or BCC, attachments, saved drafts,
+Piper drafting an email, and editing or unsending a sent email.
+
 ## Build order
 
 1. Domain and DNS (section 1), checked with a test send from Resend's dashboard. Done

@@ -59,11 +59,13 @@ import { createClient } from "@/lib/db/supabase/server";
 import { getInboxDomains } from "@/lib/email/domains";
 import { checkInviteAddress } from "@/lib/email/invite-address";
 import { INVITE_MESSAGES } from "@/lib/email/invite-messages";
+import { NEW_EMAIL_MESSAGES, sentMessage } from "@/lib/email/new-email";
 import { sendEmail } from "@/lib/email/resend";
 import {
   sendInviteEmail,
   type SendInviteResult,
 } from "@/lib/email/send-invite";
+import { sendNewEmail } from "@/lib/email/send-new-email";
 import { siteOrigin } from "@/lib/site-origin";
 import { todayIn } from "@/lib/time-zone";
 import { viewerTimeZone } from "@/lib/time-zone-server";
@@ -1076,4 +1078,49 @@ export async function deleteEmailAction(form: FormData) {
   const db = await signedInDb();
   await deleteEmail(db, required(form, "emailId"));
   redirect("/?section=inbox");
+}
+
+export type NewEmailFormState = FormState & {
+  /** What was typed, so a refused or failed send loses nothing (N6). */
+  values?: { to: string; subject: string; message: string };
+  /** The field the error is about, for focus and aria-invalid. */
+  field?: "to" | "subject" | "message";
+  /** Set on success: the address it went to. */
+  sentTo?: string;
+};
+
+/** New email on the Inbox (spec 004, step 6a): checks, sends, then saves it as sent. */
+export async function sendNewEmailAction(
+  _prev: NewEmailFormState,
+  form: FormData,
+): Promise<NewEmailFormState> {
+  const db = await signedInDb();
+  const weddingId = required(form, "weddingId");
+  const raw = (key: string) => {
+    const value = form.get(key);
+    return typeof value === "string" ? value : "";
+  };
+  const values = {
+    to: raw("to"),
+    subject: raw("subject"),
+    message: raw("message"),
+  };
+  const result = await sendNewEmail(db, weddingId, values, {
+    sender: sendEmail,
+    domains: getInboxDomains(),
+  });
+  if (result.ok) {
+    revalidatePath("/");
+    return { message: sentMessage(result.to), sentTo: result.to };
+  }
+  const field = result.reason.startsWith("to")
+    ? "to"
+    : result.reason.startsWith("subject")
+      ? "subject"
+      : result.reason.startsWith("message")
+        ? "message"
+        : result.reason === "bounced"
+          ? "to"
+          : undefined;
+  return { error: NEW_EMAIL_MESSAGES[result.reason], values, field };
 }

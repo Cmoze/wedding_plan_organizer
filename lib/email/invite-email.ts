@@ -1,6 +1,7 @@
 import { formatDate } from "@/components/wedding/format";
 import { ROLE_INFO } from "@/components/wedding/roles";
 import type { MemberRole } from "@/lib/db/weddings";
+import { escapeHtml, htmlDocument } from "@/lib/email/html";
 
 /** The invite email's subject, plain text and HTML (design 004, section 4.5). */
 export type InviteEmail = { subject: string; text: string; html: string };
@@ -33,14 +34,6 @@ function canDo(role: MemberRole): string {
     return "You'll have full control, including who is on the team.";
   return `As a ${ROLE_INFO[role].label.toLowerCase()}, you can ${ROLE_INFO[role].youCan}.`;
 }
-
-const escapeHtml = (value: string) =>
-  value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 
 export function inviteEmail(input: InviteEmailInput): InviteEmail {
   const { title, role, url, to, expiresAt } = input;
@@ -78,19 +71,7 @@ export function inviteEmail(input: InviteEmailInput): InviteEmail {
     p(expiry),
     p(closing),
   ].join("\n");
-  // A complete document, not bare fragments: some spam filters score fragments (B1).
-  const html = [
-    "<!doctype html>",
-    '<html lang="en">',
-    "<head>",
-    '<meta charset="utf-8">',
-    `<title>${escapeHtml(subject)}</title>`,
-    "</head>",
-    "<body>",
-    body,
-    "</body>",
-    "</html>",
-  ].join("\n");
+  const html = htmlDocument(subject, body);
 
   return { subject, text, html };
 }

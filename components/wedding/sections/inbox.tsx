@@ -1,7 +1,8 @@
 import { ArrowLeft, Paperclip, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { deleteEmailAction } from "@/app/actions";
-import type { WeddingContext } from "@/components/wedding/context";
+import { userName, type WeddingContext } from "@/components/wedding/context";
+import { weddingTitle } from "@/components/wedding/format";
 import {
   CopyButton,
   EmailHtmlFrame,
@@ -9,6 +10,7 @@ import {
   InboxQuery,
   LocalDateTime,
 } from "@/components/wedding/inbox-client";
+import { NewEmailForm } from "@/components/wedding/new-email-form";
 import {
   Badge,
   Card,
@@ -23,30 +25,142 @@ import {
   getEmails,
   markEmailRead,
   type Email,
+  type EmailDirection,
+  type EmailSummary,
 } from "@/lib/db/emails";
+import { getBouncedEmailIds } from "@/lib/db/email-sends";
 import { cleanEmailText } from "@/lib/email/display";
 import { weddingInboxAddress } from "@/lib/email/domains";
 
+/** The couple and planners can send (spec 004, N1); everyone can read both tabs (N8). */
 export async function InboxSection({
   ctx,
   emailId,
+  tab,
 }: {
   ctx: WeddingContext;
   emailId?: string;
+  tab?: string;
 }) {
   const address = weddingInboxAddress(ctx.wedding.email_slug);
+  const bounced = await getBouncedEmailIds(ctx.db, ctx.wedding.id).catch(
+    () => new Set<string>(),
+  );
   if (emailId) {
     const email = await getEmail(ctx.db, emailId).catch(() => null);
     if (email && email.wedding_id === ctx.wedding.id)
-      return <EmailView ctx={ctx} email={email} />;
+      return (
+        <EmailView ctx={ctx} email={email} bounced={bounced.has(email.id)} />
+      );
   }
-  const emails = await getEmails(ctx.db, ctx.wedding.id);
-  const unread = emails.filter((e) => !e.is_read).length;
+  const direction: EmailDirection = tab === "sent" ? "sent" : "received";
+  const emails = await getEmails(ctx.db, ctx.wedding.id, direction);
 
   return (
     <div className="mt-10 space-y-6">
       <ForwardingCard address={address} canEdit={ctx.canEdit} />
+      {ctx.canEdit && (
+        <NewEmailForm
+          weddingId={ctx.wedding.id}
+          title={weddingTitle(ctx.wedding)}
+        />
+      )}
+      <InboxTabs active={direction} />
+      {direction === "sent" ? (
+        <SentList ctx={ctx} emails={emails} bounced={bounced} />
+      ) : (
+        <ReceivedList ctx={ctx} emails={emails} />
+      )}
+    </div>
+  );
+}
 
+function InboxTabs({ active }: { active: EmailDirection }) {
+  const tabs: { key: EmailDirection; label: string; href: string }[] = [
+    { key: "received", label: "Received", href: "/?section=inbox" },
+    { key: "sent", label: "Sent", href: "/?section=inbox&tab=sent" },
+  ];
+  return (
+    <nav aria-label="Inbox" className="flex gap-2">
+      {tabs.map((t) => (
+        <Link
+          key={t.key}
+          href={t.href}
+          aria-current={t.key === active ? "page" : undefined}
+          className={`inline-flex min-h-12 items-center rounded-xl px-5 text-base font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8c3c58] ${
+            t.key === active
+              ? "bg-[#6f1d37] text-white"
+              : "border border-[#ddcbd1] bg-white text-[#6f1d37] hover:bg-[#fbf3f5]"
+          }`}
+        >
+          {t.label}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+function SentList({
+  ctx,
+  emails,
+  bounced,
+}: {
+  ctx: WeddingContext;
+  emails: EmailSummary[];
+  bounced: Set<string>;
+}) {
+  if (emails.length === 0)
+    return (
+      <EmptyState title="Nothing sent yet">
+        {ctx.canEdit
+          ? "Emails you write with New email show up here, so everyone helping can see them."
+          : "Emails the couple or a planner write from here will show up in this list."}
+      </EmptyState>
+    );
+  return (
+    <Card>
+      <CardTitle>Sent</CardTitle>
+      <ul className="mt-3 divide-y divide-[#f0e8ea]">
+        {emails.map((e) => (
+          <li key={e.id}>
+            <Link
+              href={`/?section=inbox&email=${e.id}`}
+              className="-mx-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 rounded-xl px-3 py-4 hover:bg-[#f6f7f3] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8c3c58]"
+            >
+              <span className="min-w-0 flex-1 text-lg text-[#35151f]">
+                {e.subject || "(no subject)"}
+                <span className="block text-base break-words text-[#695b60]">
+                  To {e.to_address}
+                  {userName(ctx, e.sent_by) &&
+                    ` · Sent by ${userName(ctx, e.sent_by)}`}
+                </span>
+                {bounced.has(e.id) && (
+                  <span className="mt-1 block">
+                    <Badge tone="warn">Didn&apos;t go through</Badge>
+                  </span>
+                )}
+              </span>
+              <span className="text-base text-[#806c74]">
+                <LocalDateTime iso={e.received_at} timeZone={ctx.timeZone} />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function ReceivedList({
+  ctx,
+  emails,
+}: {
+  ctx: WeddingContext;
+  emails: EmailSummary[];
+}) {
+  const unread = emails.filter((e) => !e.is_read).length;
+  return (
+    <>
       {emails.length === 0 ? (
         <EmptyState title="No emails yet">
           Forward a vendor email to your wedding address above and it will show
@@ -100,17 +214,20 @@ export async function InboxSection({
           </Card>
         </>
       )}
-    </div>
+    </>
   );
 }
 
 async function EmailView({
   ctx,
   email,
+  bounced,
 }: {
   ctx: WeddingContext;
   email: Email;
+  bounced: boolean;
 }) {
+  const sent = email.direction === "sent";
   if (!email.is_read && ctx.canEdit)
     await markEmailRead(ctx.db, email.id).catch(() => undefined);
 
@@ -135,9 +252,12 @@ async function EmailView({
 
   return (
     <div className="mt-10 space-y-6">
-      <Link href="/?section=inbox" className={secondaryButtonClass}>
+      <Link
+        href={sent ? "/?section=inbox&tab=sent" : "/?section=inbox"}
+        className={secondaryButtonClass}
+      >
         <ArrowLeft className="mr-2 h-5 w-5" aria-hidden="true" />
-        All emails
+        {sent ? "Sent emails" : "All emails"}
       </Link>
 
       <Card>
@@ -146,14 +266,25 @@ async function EmailView({
             <h2 className="text-2xl font-bold text-[#35151f]">
               {email.subject || "(no subject)"}
             </h2>
-            <p className="mt-2 text-base text-[#695b60]">
-              From{" "}
-              <span className="font-semibold text-[#4b2734]">
-                {email.from_name
-                  ? `${email.from_name} <${email.from_address}>`
-                  : email.from_address}
-              </span>
-            </p>
+            {sent ? (
+              <p className="mt-2 text-base break-words text-[#695b60]">
+                To{" "}
+                <span className="font-semibold text-[#4b2734]">
+                  {email.to_address}
+                </span>
+                {userName(ctx, email.sent_by) &&
+                  ` · Sent by ${userName(ctx, email.sent_by)}`}
+              </p>
+            ) : (
+              <p className="mt-2 text-base text-[#695b60]">
+                From{" "}
+                <span className="font-semibold text-[#4b2734]">
+                  {email.from_name
+                    ? `${email.from_name} <${email.from_address}>`
+                    : email.from_address}
+                </span>
+              </p>
+            )}
             <p className="text-base text-[#806c74]">
               <LocalDateTime iso={email.received_at} timeZone={ctx.timeZone} />
             </p>
@@ -189,6 +320,16 @@ async function EmailView({
           </p>
         )}
 
+        {bounced && (
+          <p
+            role="status"
+            className="mt-4 rounded-xl bg-[#f8e7dc] px-4 py-3 text-base text-[#8a3f1d]"
+          >
+            This address didn&apos;t accept your email. Check the address with
+            them.
+          </p>
+        )}
+
         <div className="mt-6 border-t border-[#f0e8ea] pt-6">
           <EmailBody email={email} />
         </div>
@@ -216,7 +357,7 @@ async function EmailView({
         )}
       </Card>
 
-      {ctx.canEdit && (
+      {ctx.canEdit && !sent && (
         <EmailSuggestions weddingId={ctx.wedding.id} emailId={email.id} />
       )}
     </div>

@@ -210,6 +210,7 @@ export type Database = {
       email_sends: {
         Row: {
           created_at: string;
+          email_id: string | null;
           id: string;
           invite_id: string | null;
           provider_id: string | null;
@@ -220,6 +221,7 @@ export type Database = {
         };
         Insert: {
           created_at?: string;
+          email_id?: string | null;
           id?: string;
           invite_id?: string | null;
           provider_id?: string | null;
@@ -230,6 +232,7 @@ export type Database = {
         };
         Update: {
           created_at?: string;
+          email_id?: string | null;
           id?: string;
           invite_id?: string | null;
           provider_id?: string | null;
@@ -261,6 +264,7 @@ export type Database = {
           body_html: string | null;
           body_text: string | null;
           created_at: string;
+          direction: string;
           from_address: string;
           from_name: string | null;
           id: string;
@@ -271,6 +275,7 @@ export type Database = {
           message_id: string | null;
           provider_message_id: string | null;
           received_at: string;
+          sent_by: string | null;
           subject: string;
           to_address: string;
           updated_at: string;
@@ -281,6 +286,7 @@ export type Database = {
           body_html?: string | null;
           body_text?: string | null;
           created_at?: string;
+          direction?: string;
           from_address: string;
           from_name?: string | null;
           id?: string;
@@ -291,6 +297,7 @@ export type Database = {
           message_id?: string | null;
           provider_message_id?: string | null;
           received_at?: string;
+          sent_by?: string | null;
           subject?: string;
           to_address: string;
           updated_at?: string;
@@ -301,6 +308,7 @@ export type Database = {
           body_html?: string | null;
           body_text?: string | null;
           created_at?: string;
+          direction?: string;
           from_address?: string;
           from_name?: string | null;
           id?: string;
@@ -311,6 +319,7 @@ export type Database = {
           message_id?: string | null;
           provider_message_id?: string | null;
           received_at?: string;
+          sent_by?: string | null;
           subject?: string;
           to_address?: string;
           updated_at?: string;

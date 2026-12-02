@@ -1,24 +1,15 @@
 import { weddingTitle } from "@/components/wedding/format";
 import { getCurrentUser } from "@/lib/db/auth";
-import {
-  countSendsBySenderSince,
-  countSendsSince,
-  isAddressBounced,
-  isSenderPaused,
-  isSendingPaused,
-  recordSend,
-} from "@/lib/db/email-sends";
+import { recordSend } from "@/lib/db/email-sends";
 import { getInvite, inviteUrl } from "@/lib/db/invites";
 import type { Db } from "@/lib/db/shared";
 import { getMyMembership, getWedding } from "@/lib/db/weddings";
 import type { InboxDomains } from "@/lib/email/domains";
 import { fromHeader } from "@/lib/email/from-header";
 import { inviteEmail } from "@/lib/email/invite-email";
+import { checkCanSend } from "@/lib/email/send-gate";
 
-/** A wedding, and a person across all their weddings, can send this many emails in any 24
- * hours (spec 004, AC20 and AC28). */
-export const DAILY_CAP = 30;
-const DAY_MS = 24 * 60 * 60 * 1000;
+export { DAILY_CAP } from "@/lib/email/send-gate";
 
 export type EmailSender = (email: {
   from: string;
@@ -79,20 +70,14 @@ export async function sendInviteEmail(
   if (!deps.domains.primary) return { ok: false, reason: "failed" };
 
   const weddingId = invite.wedding_id;
-  // The wedding's pause is the broader one, so it wins when both apply (design 4.2).
-  if (await isSendingPaused(db, weddingId))
-    return { ok: false, reason: "paused" };
-  if (await isSenderPaused(db, user.id))
-    return { ok: false, reason: "senderPaused" };
-  if (await isAddressBounced(db, weddingId, invite.email))
-    return { ok: false, reason: "bounced" };
-  const since = new Date(now.getTime() - DAY_MS);
-  const cap = deps.cap ?? DAILY_CAP;
-  const [byWedding, bySender] = await Promise.all([
-    countSendsSince(db, weddingId, since),
-    countSendsBySenderSince(db, user.id, since),
-  ]);
-  if (byWedding >= cap || bySender >= cap) return { ok: false, reason: "cap" };
+  const blocked = await checkCanSend(db, {
+    weddingId,
+    userId: user.id,
+    to: invite.email,
+    cap: deps.cap,
+    now,
+  });
+  if (blocked) return { ok: false, reason: blocked };
 
   const wedding = await getWedding(db, weddingId);
   const title = weddingTitle(wedding);

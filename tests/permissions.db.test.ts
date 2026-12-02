@@ -23,6 +23,7 @@ import {
   setSendStatus,
 } from "@/lib/db/email-sends";
 import { sendInviteEmail, type EmailSender } from "@/lib/email/send-invite";
+import { sendNewEmail } from "@/lib/email/send-new-email";
 import { addGuest, getGuestList, removeGuest } from "@/lib/db/guests";
 import {
   IDEA_PHOTOS_BUCKET,
@@ -895,6 +896,123 @@ describe.skipIf(!process.env.RUN_DB_TESTS)(
           // afterAll deletes the other wedding, and its rows with it.
           await cleanUp();
         });
+      });
+    });
+
+    describe("new emails (spec 004, step 6a)", () => {
+      // Never reaches Resend (fake sender). Everything made here has a "DB test" subject or a
+      // "test-" provider id and is removed afterwards with the admin client.
+      const sender = vi.fn<EmailSender>(async () => ({
+        id: `test-${crypto.randomUUID()}`,
+      }));
+      const deps = () => ({
+        sender,
+        domains: {
+          primary: "mail.togetherwed.com",
+          all: ["mail.togetherwed.com"],
+        },
+      });
+      const form = {
+        to: "new-email-test@example.com",
+        subject: "DB test: June 12",
+        message: "Do you have June 12 open?",
+      };
+
+      async function cleanUp() {
+        await admin
+          .from("email_sends")
+          .delete()
+          .eq("wedding_id", weddingId)
+          .like("provider_id", "test-%");
+        await admin
+          .from("emails")
+          .delete()
+          .eq("wedding_id", weddingId)
+          .eq("direction", "sent")
+          .like("subject", "DB test%");
+        sender.mockClear();
+      }
+      afterAll(cleanUp);
+
+      it("a planner's email is saved as sent, linked from its send, and every member can read it (N5, N8)", async () => {
+        const result = await sendNewEmail(planner, weddingId, form, deps());
+        expect(result).toMatchObject({ ok: true });
+        const emailId = result.ok ? result.emailId : null;
+        expect(emailId).toBeTruthy();
+        const plannerId = (await getMyMembership(planner, weddingId))!.user_id;
+        const sent = await getEmails(helper, weddingId, "sent");
+        expect(sent.find((e) => e.id === emailId)).toMatchObject({
+          direction: "sent",
+          sent_by: plannerId,
+          to_address: "new-email-test@example.com",
+        });
+        expect(
+          (await getEmails(helper, weddingId)).some((e) => e.id === emailId),
+        ).toBe(false);
+        const { data: send } = await admin
+          .from("email_sends")
+          .select("email_id, invite_id")
+          .eq("email_id", emailId!)
+          .single();
+        expect(send).toEqual({ email_id: emailId, invite_id: null });
+        await cleanUp();
+      });
+
+      it("a helper can't send or save a sent email (N1)", async () => {
+        await expect(
+          sendNewEmail(helper, weddingId, form, deps()),
+        ).resolves.toEqual({ ok: false, reason: "notAllowed" });
+        expect(sender).not.toHaveBeenCalled();
+        const helperId = (await getMyMembership(helper, weddingId))!.user_id;
+        const { error } = await helper.from("emails").insert({
+          wedding_id: weddingId,
+          from_address: "x@mail.togetherwed.com",
+          to_address: "new-email-test@example.com",
+          subject: "DB test: helper",
+          direction: "sent",
+          sent_by: helperId,
+        });
+        expect(error).not.toBeNull();
+      });
+
+      it("members can't save received mail, or a sent email as someone else (N11)", async () => {
+        const plannerId = (await getMyMembership(planner, weddingId))!.user_id;
+        const row = {
+          wedding_id: weddingId,
+          from_address: "x@mail.togetherwed.com",
+          to_address: "new-email-test@example.com",
+          subject: "DB test: forged",
+        };
+        const received = await couple
+          .from("emails")
+          .insert({ ...row, direction: "received" });
+        expect(received.error).not.toBeNull();
+        const asPlanner = await couple
+          .from("emails")
+          .insert({ ...row, direction: "sent", sent_by: plannerId });
+        expect(asPlanner.error).not.toBeNull();
+        // Columns the form doesn't fill aren't granted, so an email can't pose as one Resend delivered.
+        const coupleId = (await getMyMembership(couple, weddingId))!.user_id;
+        const withProviderId = await couple.from("emails").insert({
+          ...row,
+          direction: "sent",
+          sent_by: coupleId,
+          provider_message_id: "forged",
+        });
+        expect(withProviderId.error).not.toBeNull();
+        await cleanUp();
+      });
+
+      it("a send can only point at a sent email in the same wedding", async () => {
+        const coupleId = (await getMyMembership(couple, weddingId))!.user_id;
+        const { error } = await couple.from("email_sends").insert({
+          wedding_id: weddingId,
+          to_address: "new-email-test@example.com",
+          sent_by: coupleId,
+          provider_id: `test-${crypto.randomUUID()}`,
+          email_id: crypto.randomUUID(),
+        });
+        expect(error).not.toBeNull();
       });
     });
 

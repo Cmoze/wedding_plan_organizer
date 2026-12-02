@@ -91,6 +91,7 @@ export async function recordSend(
   send: {
     wedding_id: string;
     invite_id: string | null;
+    email_id?: string | null;
     to_address: string;
     sent_by: string;
     provider_id: string;
@@ -125,6 +126,24 @@ export async function getLatestInviteSends(
       });
   }
   return latest;
+}
+
+/** Sent emails in this wedding whose address bounced, for the message on each (N7). */
+export async function getBouncedEmailIds(
+  db: Db,
+  weddingId: string,
+): Promise<Set<string>> {
+  const rows = unwrap(
+    await db
+      .from("email_sends")
+      .select("email_id")
+      .eq("wedding_id", weddingId)
+      .eq("status", "bounced")
+      .not("email_id", "is", null),
+  );
+  return new Set(
+    rows.map((r) => r.email_id).filter((id): id is string => !!id),
+  );
 }
 
 /**

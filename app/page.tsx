@@ -125,7 +125,9 @@ async function SectionWorkspace({
       <GuestsSection ctx={ctx} search={param("q")} rsvp={param("rsvp")} />
     ),
     ideas: <IdeasSection ctx={ctx} boardId={param("board")} />,
-    inbox: <InboxSection ctx={ctx} emailId={param("email")} />,
+    inbox: (
+      <InboxSection ctx={ctx} emailId={param("email")} tab={param("tab")} />
+    ),
     registry: <RegistrySection ctx={ctx} />,
     team: <TeamSection ctx={ctx} weddings={weddings} />,
   };
