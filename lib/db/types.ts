@@ -808,7 +808,9 @@ export type Database = {
         Row: {
           created_at: string;
           display_name: string;
+          email_notifications: boolean;
           id: string;
+          last_digest_sent_at: string | null;
           role: Database["public"]["Enums"]["member_role"];
           updated_at: string;
           user_id: string;
@@ -818,7 +820,9 @@ export type Database = {
         Insert: {
           created_at?: string;
           display_name?: string;
+          email_notifications?: boolean;
           id?: string;
+          last_digest_sent_at?: string | null;
           role: Database["public"]["Enums"]["member_role"];
           updated_at?: string;
           user_id: string;
@@ -827,7 +831,9 @@ export type Database = {
         Update: {
           created_at?: string;
           display_name?: string;
+          email_notifications?: boolean;
           id?: string;
+          last_digest_sent_at?: string | null;
           role?: Database["public"]["Enums"]["member_role"];
           updated_at?: string;
           user_id?: string;
@@ -1243,6 +1249,10 @@ export type Database = {
       record_visit: {
         Args: { _section?: string; _time_zone?: string; _wedding_id?: string };
         Returns: undefined;
+      };
+      set_email_notifications: {
+        Args: { _enabled: boolean; _wedding_id: string };
+        Returns: boolean;
       };
     };
     Enums: {

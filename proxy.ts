@@ -8,6 +8,7 @@ const PUBLIC_PATHS = [
   "/forgot-password",
   "/reset-password",
   "/auth/callback",
+  "/notifications/unsubscribe",
   "/invite",
   "/rsvp",
   "/find-event",

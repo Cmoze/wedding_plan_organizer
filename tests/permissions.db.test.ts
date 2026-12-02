@@ -67,6 +67,7 @@ import {
   removeCouplePhoto,
   removeMember,
   setCouplePhoto,
+  setEmailNotifications,
   updateMember,
   updateWedding,
 } from "@/lib/db/weddings";
@@ -1303,6 +1304,32 @@ describe.skipIf(!process.env.RUN_DB_TESTS)(
         await expect(
           addTemplateTasks(outsider, weddingId, [first.id]),
         ).rejects.toThrow();
+      });
+    });
+
+    describe("email notifications (spec 008)", () => {
+      it("lets a helper toggle only their own preference and blocks direct updates to last_digest_sent_at", async () => {
+        expect(await setEmailNotifications(helper, weddingId, false)).toBe(
+          false,
+        );
+        expect(
+          (await getMyMembership(helper, weddingId))?.email_notifications,
+        ).toBe(false);
+        expect(await setEmailNotifications(helper, weddingId, true)).toBe(true);
+        expect(
+          (await getMyMembership(helper, weddingId))?.email_notifications,
+        ).toBe(true);
+
+        await expect(
+          setEmailNotifications(outsider, weddingId, false),
+        ).rejects.toThrow();
+
+        const coupleRow = await getMyMembership(couple, weddingId);
+        const { error } = await couple
+          .from("members")
+          .update({ last_digest_sent_at: new Date().toISOString() })
+          .eq("id", coupleRow!.id);
+        expect(error).not.toBeNull();
       });
     });
   },

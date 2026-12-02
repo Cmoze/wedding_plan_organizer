@@ -1,6 +1,6 @@
 # Spec 008: Email notifications
 
-**Status:** Draft (scope chosen 2026-12-02; awaiting migration OK before building)
+**Status:** Built on `wt/email-notifications` (migration pushed to dev; awaiting `CRON_SECRET` in Vercel & push to `main`)
 **Date:** 2026-12-02
 
 ## Problem
@@ -60,16 +60,22 @@ Plain, personal-looking emails sent via Resend from `"Together" <noreply@mail.to
 
 ## Definition of done
 
-- [ ] Assigning a to-do to another member emails them with the task and a link to Tasks; assigning to yourself sends nothing.
-- [ ] Accepting an invite emails existing couple & planners (not the new member).
-- [ ] Receiving a vendor email in the Inbox sends **no** immediate email.
-- [ ] Calling the weekly digest helper/cron sends one summary email only to `couple` members when there are unread emails or overdue/upcoming tasks, skips empty weddings, and won't double-send within 6 days.
-- [ ] Clicking the unsubscribe link or toggling off on Team sets `email_notifications = false` and stops further action & digest emails for that member in that wedding.
-- [ ] A helper/member cannot change their own `role` or `last_digest_sent_at` (`npm run test:db`).
-- [ ] `./scripts/check.sh`, `npm run test:db`, and `npm run build` pass, with unit tests for templates, digest filtering, cooldown, and signed unsubscribe tokens.
+- [x] Assigning a to-do to another member emails them with the task and a link to Tasks; assigning to yourself sends nothing.
+- [x] Accepting an invite emails existing couple & planners (not the new member).
+- [x] Receiving a vendor email in the Inbox sends **no** immediate email.
+- [x] Calling the weekly digest helper/cron sends one summary email only to `couple` members when there are unread emails or overdue/upcoming tasks, skips empty weddings, and won't double-send within 6 days.
+- [x] Clicking the unsubscribe link or toggling off on Team sets `email_notifications = false` and stops further action & digest emails for that member in that wedding.
+- [x] A helper/member cannot change their own `role` or `last_digest_sent_at` (`npm run test:db`).
+- [x] `./scripts/check.sh`, `npm run test:db`, and `npm run build` pass, with unit tests for templates, digest filtering, cooldown, and signed unsubscribe tokens.
 - [ ] Shipped: live on `https://togetherwed.com` (with `CRON_SECRET` set in Vercel) and verified end-to-end with a live task-assignment email, digest run, and unsubscribe link.
 - [ ] How we'll know it's used: pilot couples and helpers return to Together via notification links (`npm run usage`).
 
+## Progress
+
+- 2026-12-02: Schema migration `20261202180000_email_notifications.sql` pushed to dev Supabase and `lib/db/types.ts` regenerated.
+- 2026-12-02: Implemented action notifications (`notifyTaskAssigned`, `notifyMemberJoined`), Friday couple-only weekly digest cron (`GET /api/cron/weekly-digest`, `0 15 * * 5`), Team toggle (`EmailNotificationsToggle`), and signed one-click `/notifications/unsubscribe`.
+- 2026-12-02: Verified `./scripts/check.sh` (38 test files / 281 tests passed; 2 DB/eval files skipped), `npm run test:db` (48/48 passed), and `npm run build` (passed).
+
 ## Ready to confirm
 
-- OK to write and push the migration (`members.email_notifications`, `members.last_digest_sent_at`, and `set_email_notifications` RPC) and add `CRON_SECRET` to `.env.example` + Vercel?
+- [x] OK to write and push the migration (`members.email_notifications`, `members.last_digest_sent_at`, and `set_email_notifications` RPC) and add `CRON_SECRET` to `.env.example` + Vercel? *(Approved 2026-12-02; migration pushed; add `CRON_SECRET` in Vercel before or alongside deploy.)*

@@ -16,6 +16,7 @@ import {
   InviteForm,
   InviteRowActions,
 } from "@/components/wedding/invite-forms";
+import { EmailNotificationsToggle } from "@/components/wedding/notification-toggle";
 import {
   hasCouple,
   invitableRoles,
@@ -252,6 +253,23 @@ export async function TeamSection({
           })}
         </ul>
       </Card>
+
+      {!ctx.me.id.startsWith("admin-") && (
+        <Card>
+          <CardTitle>Email notifications</CardTitle>
+          <p className="mt-1 text-base text-[#695b60]">
+            {ctx.me.role === "couple"
+              ? "Get an email when someone assigns you a to-do or joins the wedding, plus a short Friday summary when something needs a look."
+              : ctx.me.role === "planner"
+                ? "Get an email when someone assigns you a to-do or joins the wedding."
+                : "Get an email when someone assigns you a to-do."}
+          </p>
+          <EmailNotificationsToggle
+            weddingId={ctx.wedding.id}
+            enabled={ctx.me.email_notifications}
+          />
+        </Card>
+      )}
 
       {weddings.length > 1 && (
         <Card>

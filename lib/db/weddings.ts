@@ -178,6 +178,20 @@ export async function updateMember(
   return rows[0];
 }
 
+/** Updates only the signed-in member's own email_notifications preference (spec 008). */
+export async function setEmailNotifications(
+  db: Db,
+  weddingId: string,
+  enabled: boolean,
+): Promise<boolean> {
+  return unwrap(
+    await db.rpc("set_email_notifications", {
+      _wedding_id: weddingId,
+      _enabled: enabled,
+    }),
+  );
+}
+
 /** Couple can remove anyone; anyone can remove themselves (leave). */
 export async function removeMember(db: Db, memberId: string): Promise<void> {
   unwrap(await db.from("members").delete().eq("id", memberId));

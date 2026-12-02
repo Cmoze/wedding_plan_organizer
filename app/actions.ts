@@ -68,6 +68,7 @@ import { checkInviteAddress } from "@/lib/email/invite-address";
 import { INVITE_MESSAGES } from "@/lib/email/invite-messages";
 import { NEW_EMAIL_MESSAGES, sentMessage } from "@/lib/email/new-email";
 import { getSentEmailMessageId, sendEmail } from "@/lib/email/resend";
+import { unsubscribeSecret } from "@/lib/email/notifications";
 import {
   sendInviteEmail,
   type SendInviteResult,
@@ -77,6 +78,10 @@ import {
   sendReplyEmail,
   type SendNewEmailResult,
 } from "@/lib/email/send-new-email";
+import {
+  notifyMemberJoined,
+  notifyTaskAssigned,
+} from "@/lib/email/send-notifications";
 import { sendPasswordResetEmail } from "@/lib/email/send-password-reset";
 import { siteOrigin } from "@/lib/site-origin";
 import { todayIn } from "@/lib/time-zone";
@@ -85,6 +90,7 @@ import {
   createTask,
   deleteTask,
   finishTaskWithDetails,
+  getTask,
   updateTask,
   updateTaskStatus,
   type TaskStatus,
@@ -95,6 +101,7 @@ import {
   getMembers,
   getMyMembership,
   removeMember,
+  setEmailNotifications,
   updateMember,
   type MemberRole,
 } from "@/lib/db/weddings";
@@ -587,6 +594,41 @@ export async function deleteWeddingAction(form: FormData) {
   redirect("/");
 }
 
+async function notificationDeps() {
+  try {
+    return {
+      adminDb: createAdminClient(),
+      sender: sendEmail,
+      origin: siteOrigin(await headers()),
+      domains: getInboxDomains(),
+      unsubscribeSecret: unsubscribeSecret(),
+    };
+  } catch (e) {
+    console.error("notifications: can't resolve site origin", e);
+    return null;
+  }
+}
+
+export async function setEmailNotificationsAction(
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const db = await signedInDb();
+  const weddingId = required(form, "weddingId");
+  const enabled = text(form, "enabled") === "true";
+  try {
+    await setEmailNotifications(db, weddingId, enabled);
+    refresh();
+    return {
+      message: enabled
+        ? "Email notifications are on."
+        : "Email notifications are off.",
+    };
+  } catch (e) {
+    return { error: friendly(e) };
+  }
+}
+
 export async function acceptInviteAction(
   _prev: FormState,
   form: FormData,
@@ -599,6 +641,19 @@ export async function acceptInviteAction(
       text(form, "displayName"),
     );
     await rememberWedding(weddingId);
+    const [user, me, deps] = await Promise.all([
+      getCurrentUser(db),
+      getMyMembership(db, weddingId),
+      notificationDeps(),
+    ]);
+    if (user && me && deps) {
+      await notifyMemberJoined(deps, {
+        weddingId,
+        joinedUserId: user.id,
+        joinedName: me.display_name || user.displayName || null,
+        role: me.role,
+      });
+    }
   } catch (e) {
     return { error: friendly(e) };
   }
@@ -681,6 +736,7 @@ export async function updateTaskAction(
   form: FormData,
 ): Promise<FormState> {
   const db = await signedInDb();
+  const taskId = required(form, "taskId");
   const title = text(form, "title");
   if (!title) return { error: "Add a task name." };
   // "Assigned to" is one dropdown covering both real members and people who are invited
@@ -688,15 +744,35 @@ export async function updateTaskAction(
   // exactly one of assignee_id (a real member) or invite_id (a pending one).
   const assignee = text(form, "assigneeId");
   const [assigneeKind, assigneeValue] = assignee?.split(":") ?? [];
+  const nextAssigneeId = assigneeKind === "member" ? assigneeValue : null;
+  const dueDate = text(form, "dueDate") ?? null;
   try {
-    await updateTask(db, required(form, "taskId"), {
+    const previous = nextAssigneeId
+      ? await getTask(db, taskId).catch(() => null)
+      : null;
+    await updateTask(db, taskId, {
       title,
       category: text(form, "category") ?? null,
-      due_date: text(form, "dueDate") ?? null,
+      due_date: dueDate,
       notes: text(form, "notes") ?? null,
-      assignee_id: assigneeKind === "member" ? assigneeValue : null,
+      assignee_id: nextAssigneeId,
       invite_id: assigneeKind === "invite" ? assigneeValue : null,
     });
+    if (nextAssigneeId && previous && nextAssigneeId !== previous.assignee_id) {
+      const [user, deps] = await Promise.all([
+        getCurrentUser(db),
+        notificationDeps(),
+      ]);
+      if (user && deps) {
+        await notifyTaskAssigned(deps, {
+          weddingId: previous.wedding_id,
+          taskTitle: title,
+          dueDate,
+          assigneeMemberId: nextAssigneeId,
+          actorUserId: user.id,
+        });
+      }
+    }
     refresh();
     return { message: "Task updated." };
   } catch (e) {

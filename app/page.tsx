@@ -90,6 +90,8 @@ async function SectionWorkspace({
     user_id: user.id,
     role: "couple",
     display_name: user.displayName || "Admin",
+    email_notifications: false,
+    last_digest_sent_at: null,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };
