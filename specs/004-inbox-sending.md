@@ -562,7 +562,14 @@ with the typed text kept and focus on To; a send to `delivered@resend.dev` showe
 delivered@resend.dev.", appeared under Sent ("To … · Sent by ctest"), opened with the To line
 and escaped HTML, and Resend reports it delivered; 375 px has no sideways scroll and 48 px
 buttons. Not checked in a browser: the helper view (covered by test:db) and a bounced sent
-email (covered by the shared checks). Not landed yet.
+email (covered by the shared checks).
+
+**Live (2026-12-02):** landed (`c46a7a3..e08f61e`) with the builder's OK; the production
+deploy is ready. On togetherwed.com, the test account (+couple2), a planner in
+`test-kim-test-lee`, sent "Live check: new email" to Resend's "delivered" test address: the
+page said "Sent to …", Resend reports it delivered from "Test Kim & Test Lee"
+<test-kim-test-lee@mail.togetherwed.com>, and it's saved as a sent email linked to its send.
+Add it and the local-dev "New email check" email in `ctest-dtest` to the test data below.
 
 ### Problem
 
