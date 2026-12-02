@@ -1,58 +1,75 @@
 # Spec 008: Email notifications
 
-**Status:** Draft (awaiting confirmation of scope and schema before building)
+**Status:** Draft (scope chosen 2026-12-02; awaiting migration OK before building)
 **Date:** 2026-12-02
 
 ## Problem
 
-Sprint 6's goal (`sprints/sprint-6-plan.md`) is that pilot couples and their helpers use Together and **come back** on later days. Today, nothing reaches out to bring them back:
+Sprint 6's goal (`sprints/sprint-6-plan.md`) is that pilot couples and their helpers use Together and **come back** on later days. At the same time, echoing every vendor email into someone's personal Gmail would defeat the point of having a separate wedding Inbox.
 
-- When a vendor emails the wedding inbox (or replies to an email Together sent), nobody gets notified unless they happen to open Together and check Inbox.
-- When the couple assigns a to-do to a parent, friend, or planner, that helper never finds out until someone texts them.
-- When an invited helper or partner accepts their invite and joins, the couple doesn't get a heads-up.
+So notifications split into two quiet, targeted kinds:
+
+1. **Action-only emails for everyone:** let someone know when *someone else* assigns them a to-do (or joins their wedding), without pinging personal email for every vendor message.
+2. **One quiet weekly summary for the couple only:** once a week, send the couple one short roundup if anything needs attention (unread vendor emails in Together, overdue or upcoming to-dos) — bringing them back without crowding their personal inbox.
 
 ## What we're making
 
-Plain, personal-looking email notifications sent via Resend from `"Together" <noreply@mail.togetherwed.com>` (complete HTML document + plain text, no tracking or images), each with a clear link straight into the wedding and a one-click way to turn notifications off:
+Plain, personal-looking emails sent via Resend from `"Together" <noreply@mail.togetherwed.com>` (complete HTML document + plain text, no tracking or images), each with a direct link into Together and a one-click way to turn notifications off:
 
-1. **New email or reply in the Inbox:** when `app/api/inbound-email/route.ts` saves an inbound email, notify the wedding's **couple and planners** (not helpers, to keep noise down). Includes sender, subject, and a link to `/?section=inbox&email=<id>`.
-2. **To-do assigned to you:** when `updateTaskAction` assigns a to-do (`assignee_id` changes to a different member who isn't the actor), notify that **member**. Includes the task title, due date (if set), who assigned it, and a link to `/?section=tasks`.
-3. **Someone joined the wedding:** when `acceptInviteAction` adds a new member, notify the existing **couple and planners** (excluding the person who joined). Includes their name, role, and a link to `/?section=team`.
-4. **Opt-out & preferences:**
-   - A simple **"Email notifications"** toggle for your own membership on **Team** (default on).
-   - A signed one-click **"Turn off email notifications for this wedding"** link at the bottom of every notification email (`/notifications/unsubscribe?token=...`, no login required, HMAC-signed with a server secret) that sets `email_notifications = false` for that member.
+### 1. Action emails (everyone: couple, planners, helpers)
 
-### Best-effort delivery & safety
+- **To-do assigned to you:** when `updateTaskAction` assigns a task (`assignee_id` changes to a member other than the person making the edit), email that member with the task title, due date (if set), who assigned it, and a link to `/?section=tasks`.
+- **Someone joined the wedding:** when `acceptInviteAction` adds a member, email existing **couple and planners** (excluding the person who joined) with their name, role, and a link to `/?section=team`.
+- *(No per-message Inbox arrival emails — vendor mail stays in Together's Inbox.)*
 
-- Notifications never block or fail the primary action (if Resend errors, log it and return success for the task/invite/webhook).
-- Skip anyone with `email_notifications = false`, anyone without an email on their auth user, and (for the wedding) any address known to have bounced in `email_sends`.
-- Keep notification sends separate from `email_sends` (so a busy day of vendor mail doesn't eat into the couple's 30/day outbound vendor & invite cap), with a short per-recipient/per-event cooldown or rate limit so rapid edits don't spam.
+### 2. Weekly summary email (couple only)
+
+- **Vercel Cron** (`vercel.json`, Mondays `0 15 * * 1`, authenticated via `Authorization: Bearer <CRON_SECRET>`) runs `GET /api/cron/weekly-digest`.
+- For each non-demo, non-test wedding (skipping `@demo.wedding` and `"Test..."` weddings), checks each **couple** member (`role = 'couple'`) with `email_notifications = true` who hasn't received a digest in the last 6 days (`last_digest_sent_at`).
+- Counts:
+  - Unread received emails in the Inbox (`direction = 'received'`, `is_read = false`)
+  - Overdue open to-dos (`due_date < today`)
+  - Open to-dos due in the next 7 days (`today <= due_date <= today + 7d`)
+- **Only sends if at least 1 item exists** (never sends an empty "nothing to do" email). Lists the counts + up to 5 top items and a link into Together, then records `last_digest_sent_at = now()`.
+
+### 3. Opt-out & safety
+
+- A simple **"Email notifications"** toggle on **Team** for your own membership (default on).
+- A signed one-click **"Turn off email notifications for this wedding"** link at the bottom of every notification email (`/notifications/unsubscribe?token=...`, HMAC-SHA256 signed with a derived server key from `SUPABASE_SERVICE_ROLE_KEY`, no sign-in required).
+- Best-effort delivery: notification failures are logged and never break saving a task, accepting an invite, or other members' digests.
+- Skips anyone with `email_notifications = false`, anyone without an email, `@demo.wedding` accounts, and addresses known to have bounced in `email_sends` for that wedding.
+- Separate from `email_sends` so notifications don't use up the couple's 30/day outbound vendor & invite cap.
 
 ### Proposed schema change (needs builder's OK before writing migration)
 
 - Add `members.email_notifications boolean not null default true`.
-- Update RLS on `public.members`: allow a member to update **only** `email_notifications` on their own row (`user_id = auth.uid()`), without letting them change `role`, `wedding_id`, or `user_id` (enforced via column-level `grant update (email_notifications) on public.members to authenticated` + policy, or a small `set_email_notifications(_wedding_id uuid, _enabled boolean)` RPC so `members` update grants stay untouched). Using a dedicated `set_email_notifications` RPC (mirroring `record_visit` / `mark_lesson_done`) keeps `members` role-change RLS completely untouched!
+- Add `members.last_digest_sent_at timestamptz` (readable/writable only by service role via column/RLS, never granted to `authenticated`).
+- Add `public.set_email_notifications(_wedding_id uuid, _enabled boolean)` RPC (`security definer`, checks `auth.uid()` belongs to `_wedding_id`, updates only `email_notifications` on their own `members` row) — keeping `members` role-change RLS completely untouched.
+
+### Env var
+
+- Add `CRON_SECRET` to `.env.example` and Vercel (Production, Preview, Development).
 
 ## Out of scope
 
-- Daily/weekly scheduled digest emails or overdue-task cron jobs.
+- Per-message Inbox arrival notifications.
+- Digests for planners or helpers.
 - Notifications for idea comments, budget edits, calendar events, or task completions.
 - Per-event granular checkboxes (one on/off switch per wedding is enough for V1).
 - SMS / push notifications.
 
 ## Definition of done
 
-- [ ] Assigning a to-do to another member emails them with the task and a working link to Tasks; assigning to yourself sends nothing.
+- [ ] Assigning a to-do to another member emails them with the task and a link to Tasks; assigning to yourself sends nothing.
 - [ ] Accepting an invite emails existing couple & planners (not the new member).
-- [ ] Receiving a vendor email in the Inbox emails couple & planners (not helpers) with a link to that email.
-- [ ] Clicking the unsubscribe link or toggling off on Team sets `email_notifications = false` and stops further emails for that member in that wedding.
-- [ ] A helper/member cannot change their own `role` via the preference update (`npm run test:db`).
-- [ ] `./scripts/check.sh`, `npm run test:db`, and `npm run build` pass, with unit tests for templates, recipient filtering, and signed unsubscribe tokens.
-- [ ] Shipped: live on `https://togetherwed.com` and verified end-to-end with at least one live notification email + unsubscribe check.
-- [ ] How we'll know it's used: pilot members return to Together via notification links (`npm run usage` shows return visits).
+- [ ] Receiving a vendor email in the Inbox sends **no** immediate email.
+- [ ] Calling the weekly digest helper/cron sends one summary email only to `couple` members when there are unread emails or overdue/upcoming tasks, skips empty weddings, and won't double-send within 6 days.
+- [ ] Clicking the unsubscribe link or toggling off on Team sets `email_notifications = false` and stops further action & digest emails for that member in that wedding.
+- [ ] A helper/member cannot change their own `role` or `last_digest_sent_at` (`npm run test:db`).
+- [ ] `./scripts/check.sh`, `npm run test:db`, and `npm run build` pass, with unit tests for templates, digest filtering, cooldown, and signed unsubscribe tokens.
+- [ ] Shipped: live on `https://togetherwed.com` (with `CRON_SECRET` set in Vercel) and verified end-to-end with a live task-assignment email, digest run, and unsubscribe link.
+- [ ] How we'll know it's used: pilot couples and helpers return to Together via notification links (`npm run usage`).
 
-## Open questions (confirm before building)
+## Ready to confirm
 
-1. **Events for V1:** Do these three triggers (**Inbox email/reply arrived**, **To-do assigned**, **Someone joined**) cover what we want for the pilot?
-2. **Unsubscribe / preference mechanism:** OK with `members.email_notifications` (default `true`) + a `set_email_notifications` RPC + a signed one-click unsubscribe link (using an existing server key or `NOTIFICATION_UNSUBSCRIBE_SECRET` env var)?
-3. **Who gets Inbox alerts:** Couple and planners only (not helpers), or everyone in the wedding?
+- OK to write and push the migration (`members.email_notifications`, `members.last_digest_sent_at`, and `set_email_notifications` RPC) and add `CRON_SECRET` to `.env.example` + Vercel?
