@@ -38,7 +38,10 @@ vi.mock("@/lib/db/auth", () => ({
   signUp: vi.fn(),
   updatePassword: m.updatePassword,
 }));
-vi.mock("@/lib/email/resend", () => ({ sendEmail: m.sendEmail }));
+vi.mock("@/lib/email/resend", () => ({
+  sendEmail: m.sendEmail,
+  getSentEmailMessageId: vi.fn(),
+}));
 
 const { requestPasswordResetAction, updatePasswordAction } =
   await import("@/app/actions");

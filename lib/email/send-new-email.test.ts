@@ -11,6 +11,8 @@ const db = vi.hoisted(() => ({
   countSendsSince: vi.fn(),
   recordSend: vi.fn(),
   saveSentEmail: vi.fn(),
+  getEmail: vi.fn(),
+  getEmailThread: vi.fn(),
 }));
 
 vi.mock("@/lib/db/auth", () => ({ getCurrentUser: db.getCurrentUser }));
@@ -26,9 +28,14 @@ vi.mock("@/lib/db/email-sends", () => ({
   countSendsSince: db.countSendsSince,
   recordSend: db.recordSend,
 }));
-vi.mock("@/lib/db/emails", () => ({ saveSentEmail: db.saveSentEmail }));
+vi.mock("@/lib/db/emails", () => ({
+  saveSentEmail: db.saveSentEmail,
+  getEmail: db.getEmail,
+  getEmailThread: db.getEmailThread,
+}));
 
-const { sendNewEmail } = await import("@/lib/email/send-new-email");
+const { sendNewEmail, sendReplyEmail } =
+  await import("@/lib/email/send-new-email");
 import type { Db } from "@/lib/db/shared";
 
 const form = {
@@ -158,5 +165,96 @@ describe("sendNewEmail (spec 004, step 6a)", () => {
       {},
       expect.objectContaining({ email_id: null, provider_id: "re_456" }),
     );
+  });
+});
+
+describe("sendReplyEmail (spec 004, step 5)", () => {
+  it("sets In-Reply-To and References from the thread and saves thread_id + message_id", async () => {
+    db.getEmail.mockResolvedValue({
+      id: "email-2",
+      wedding_id: "wedding-1",
+      thread_id: "email-root",
+      message_id: "<reply@vendor.example>",
+    });
+    db.getEmailThread.mockResolvedValue([
+      { id: "email-root", message_id: "<root@together.example>" },
+      { id: "email-2", message_id: "<reply@vendor.example>" },
+    ]);
+    const getMessageId = vi.fn(async () => "<sent-3@mail.togetherwed.com>");
+
+    const result = await sendReplyEmail(
+      {} as Db,
+      "wedding-1",
+      "email-2",
+      { ...form, subject: "Re: June 12" },
+      { ...deps(), getMessageId },
+    );
+
+    expect(result).toEqual({
+      ok: true,
+      to: "hello@bloomflorals.example.com",
+      emailId: "email-1",
+    });
+    expect(sender).toHaveBeenCalledWith(
+      expect.objectContaining({
+        subject: "Re: June 12",
+        headers: {
+          "In-Reply-To": "<reply@vendor.example>",
+          References: "<root@together.example> <reply@vendor.example>",
+        },
+      }),
+    );
+    expect(db.saveSentEmail).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({
+        in_reply_to_email_id: "email-2",
+        thread_id: "email-root",
+        message_id: "<sent-3@mail.togetherwed.com>",
+      }),
+    );
+  });
+
+  it("omits threading headers when none of the messages have a Message-ID", async () => {
+    db.getEmail.mockResolvedValue({
+      id: "email-root",
+      wedding_id: "wedding-1",
+      thread_id: null,
+      message_id: null,
+    });
+    db.getEmailThread.mockResolvedValue([
+      { id: "email-root", message_id: null },
+    ]);
+
+    const result = await sendReplyEmail(
+      {} as Db,
+      "wedding-1",
+      "email-root",
+      form,
+      deps(),
+    );
+    expect(result).toMatchObject({ ok: true });
+    expect(sender).toHaveBeenCalledWith(
+      expect.objectContaining({ headers: undefined }),
+    );
+    expect(db.saveSentEmail).toHaveBeenCalledWith(
+      {},
+      expect.objectContaining({
+        in_reply_to_email_id: "email-root",
+        thread_id: "email-root",
+      }),
+    );
+  });
+
+  it("refuses replies to an email from another wedding", async () => {
+    db.getEmail.mockResolvedValue({
+      id: "email-other",
+      wedding_id: "wedding-other",
+      thread_id: null,
+      message_id: null,
+    });
+    await expect(
+      sendReplyEmail({} as Db, "wedding-1", "email-other", form, deps()),
+    ).resolves.toEqual({ ok: false, reason: "notAllowed" });
+    expect(sender).not.toHaveBeenCalled();
   });
 });

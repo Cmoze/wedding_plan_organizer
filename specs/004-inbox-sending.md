@@ -3,7 +3,7 @@
 **Status:** In progress. Step 1 (domain and DNS) done 2026-11-25. Steps 2 and 3 (inbox on the
 new domain; invites that send themselves) built and live; AC12 and AC29 passed on live
 2026-12-01. Not signed off: only AC11 blocks it (B1, Gmail spam from the new domain's age;
-retest around 2026-12-08). Their data change (`email_sends`) approved by the builder 2026-11-30. Steps 4 to 7 (replies and new email) not started.
+retest around 2026-12-08). Their data change (`email_sends`) approved by the builder 2026-11-30. Step 6a (new email + Sent tab) live; Step 5 (reply box and threading) built in `wt/inbox-reply`. Step 7 (Piper draft) not started.
 **Date:** 2026-11-25 (steps 2 and 3 added 2026-11-30)
 
 ## Progress
@@ -536,6 +536,16 @@ Still open (2026-12-01):
   AC12 passed on live (QA's E15, both a new sign-up and an existing account logging in). QA
   reports 28 of 29 ACs pass; details in `docs/qa/004-inbox-sending.md`. B1 (AC11) is the only
   open bug.
+
+## Step 5: reply from the Inbox and threading (approved 2026-12-02)
+
+Built without the agent team (2026-12-02) in `wt/inbox-reply`:
+
+- **Migrations applied (`supabase db push`) and types regenerated:** `20261202150000_email_replies.sql` (`emails.in_reply_to_email_id`, `emails.thread_id`, insert grant for `in_reply_to_email_id`, `thread_id`, `message_id`) and `20261202160000_fix_email_replies_rls.sql` (`private.email_in_wedding` helper to avoid RLS self-recursion on `emails` insert).
+- **Sending replies & threading headers:** `sendReplyEmail` reuses `deliverWeddingEmail` (caps, bounce blocks, spam pauses, plain text + simple HTML), sets `In-Reply-To` and `References` from stored thread `message_id`s, captures Resend's outgoing `message_id` (`getSentEmailMessageId`), and links `in_reply_to_email_id` + `thread_id`.
+- **Inbound reply matching:** `app/api/inbound-email/route.ts` checks incoming `In-Reply-To` and `References` headers against `emails.message_id` (`findThreadParent`) to attach vendor replies to the same conversation thread.
+- **Conversation view & Reply form:** opening any email shows the full thread in chronological order; couples and planners see **Reply** below the thread (`ReplyForm`, pre-filled To + `Re:` subject); helpers can read the thread with no Reply button.
+- **Checks:** `check.sh` 35/35 files (271 tests) and `npm run test:db` 47/47 pass.
 
 ## Step 6a: write a new email from the Inbox (approved 2026-12-02)
 

@@ -15,7 +15,7 @@ import {
   getChecklistTemplates,
 } from "@/lib/db/checklist-suggestions";
 import { addComment, deleteComment } from "@/lib/db/comments";
-import { getEmails } from "@/lib/db/emails";
+import { getEmail, getEmails, getEmailThread } from "@/lib/db/emails";
 import {
   getLatestInviteSends,
   isAddressBounced,
@@ -23,7 +23,7 @@ import {
   setSendStatus,
 } from "@/lib/db/email-sends";
 import { sendInviteEmail, type EmailSender } from "@/lib/email/send-invite";
-import { sendNewEmail } from "@/lib/email/send-new-email";
+import { sendNewEmail, sendReplyEmail } from "@/lib/email/send-new-email";
 import { addGuest, getGuestList, removeGuest } from "@/lib/db/guests";
 import {
   IDEA_PHOTOS_BUCKET,
@@ -1013,6 +1013,44 @@ describe.skipIf(!process.env.RUN_DB_TESTS)(
           email_id: crypto.randomUUID(),
         });
         expect(error).not.toBeNull();
+      });
+
+      it("a reply threads with its parent and rejects parents outside the wedding (step 5)", async () => {
+        const root = await sendNewEmail(planner, weddingId, form, {
+          ...deps(),
+          getMessageId: async () =>
+            `<test-root-${crypto.randomUUID()}@mail.togetherwed.com>`,
+        });
+        expect(root.ok).toBe(true);
+        const rootId = root.ok ? root.emailId! : "";
+        const reply = await sendReplyEmail(
+          couple,
+          weddingId,
+          rootId,
+          { ...form, subject: "Re: DB test: June 12", message: "Follow-up" },
+          deps(),
+        );
+        expect(reply).toMatchObject({ ok: true });
+        const replyId = reply.ok ? reply.emailId! : "";
+
+        const rootRow = await getEmail(helper, rootId);
+        const thread = await getEmailThread(helper, weddingId, rootRow);
+        expect(thread.map((m) => m.id)).toEqual([rootId, replyId]);
+
+        // Cross-wedding or missing thread_id / in_reply_to_email_id is rejected by RLS.
+        const coupleId = (await getMyMembership(couple, weddingId))!.user_id;
+        const { error } = await couple.from("emails").insert({
+          wedding_id: weddingId,
+          from_address: "x@mail.togetherwed.com",
+          to_address: "new-email-test@example.com",
+          subject: "DB test: bad parent",
+          direction: "sent",
+          sent_by: coupleId,
+          in_reply_to_email_id: crypto.randomUUID(),
+          thread_id: crypto.randomUUID(),
+        });
+        expect(error).not.toBeNull();
+        await cleanUp();
       });
     });
 

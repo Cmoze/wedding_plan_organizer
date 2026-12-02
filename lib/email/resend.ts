@@ -1,4 +1,5 @@
 import "server-only";
+import { normalizeMessageId } from "@/lib/email/duplicate";
 
 /** The `email.received` webhook body. It carries metadata only: no body or attachment content. */
 export type ReceivedEmailEvent = {
@@ -25,6 +26,8 @@ export type ReceivedEmail = {
   html: string | null;
   text: string | null;
   created_at: string;
+  message_id?: string | null;
+  headers?: Record<string, string | string[] | undefined>;
 };
 
 export type ReceivedAttachment = {
@@ -83,7 +86,27 @@ export type OutgoingEmail = {
   subject: string;
   text: string;
   html: string;
+  headers?: Record<string, string>;
 };
+
+export type SentEmailRecord = {
+  id: string;
+  message_id?: string | null;
+};
+
+/** Best-effort lookup of Resend's assigned Message-ID for a sent email, for reply threading. */
+export async function getSentEmailMessageId(
+  emailId: string,
+): Promise<string | null> {
+  try {
+    const sent = await resendGet<SentEmailRecord>(
+      `/emails/${encodeURIComponent(emailId)}`,
+    );
+    return normalizeMessageId(sent.message_id);
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Sends one email through Resend and returns Resend's id (stored as email_sends.provider_id,

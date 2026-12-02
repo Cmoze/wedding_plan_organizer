@@ -3,6 +3,7 @@ import { setSendStatus } from "@/lib/db/email-sends";
 import {
   deleteEmailAttachments,
   findEmailCopy,
+  findThreadParent,
   saveInboundEmail,
   uploadEmailAttachment,
 } from "@/lib/db/emails";
@@ -19,6 +20,7 @@ import {
   listReceivedAttachments,
   type ReceivedEmailEvent,
 } from "@/lib/email/resend";
+import { candidateParentIds } from "@/lib/email/threading";
 import { verifyWebhook } from "@/lib/email/verify-webhook";
 
 /** Matches the `email-attachments` bucket's file size limit. */
@@ -114,7 +116,7 @@ export async function POST(request: Request) {
     body_text: email.text,
     body_html: email.html,
     received_at: data.created_at,
-    message_id: normalizeMessageId(data.message_id),
+    message_id: normalizeMessageId(data.message_id ?? email.message_id),
   };
 
   // Sent to this wedding on both domains and delivered twice: keep the first copy only
@@ -124,6 +126,12 @@ export async function POST(request: Request) {
     attachment_names: toStore.map((a) => storedAttachmentName(a.filename)),
   });
   if (copy) return Response.json({ id: copy.id, duplicate: true });
+
+  const candidates = candidateParentIds(email.headers);
+  const parent =
+    candidates.length > 0
+      ? await findThreadParent(db, wedding.id, candidates)
+      : null;
 
   const paths: string[] = [];
   for (const attachment of toStore) {
@@ -146,6 +154,8 @@ export async function POST(request: Request) {
     from_name: from.name,
     to_address: inbox.address,
     attachments: paths,
+    in_reply_to_email_id: parent?.id ?? null,
+    thread_id: parent ? (parent.thread_id ?? parent.id) : null,
   });
 
   // Another delivery of this message was saved first: its files are already stored.

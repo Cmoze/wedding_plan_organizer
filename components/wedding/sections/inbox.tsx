@@ -10,7 +10,7 @@ import {
   InboxQuery,
   LocalDateTime,
 } from "@/components/wedding/inbox-client";
-import { NewEmailForm } from "@/components/wedding/new-email-form";
+import { NewEmailForm, ReplyForm } from "@/components/wedding/new-email-form";
 import {
   Badge,
   Card,
@@ -23,6 +23,7 @@ import {
   getEmail,
   getEmailAttachmentUrl,
   getEmails,
+  getEmailThread,
   markEmailRead,
   type Email,
   type EmailDirection,
@@ -31,6 +32,7 @@ import {
 import { getBouncedEmailIds } from "@/lib/db/email-sends";
 import { cleanEmailText } from "@/lib/email/display";
 import { weddingInboxAddress } from "@/lib/email/domains";
+import { replyRecipient, replySubject } from "@/lib/email/threading";
 
 /** The couple and planners can send (spec 004, N1); everyone can read both tabs (N8). */
 export async function InboxSection({
@@ -48,10 +50,14 @@ export async function InboxSection({
   );
   if (emailId) {
     const email = await getEmail(ctx.db, emailId).catch(() => null);
-    if (email && email.wedding_id === ctx.wedding.id)
-      return (
-        <EmailView ctx={ctx} email={email} bounced={bounced.has(email.id)} />
+    if (email && email.wedding_id === ctx.wedding.id) {
+      const thread = await getEmailThread(ctx.db, ctx.wedding.id, email).catch(
+        () => [email],
       );
+      return (
+        <EmailView ctx={ctx} email={email} thread={thread} bounced={bounced} />
+      );
+    }
   }
   const direction: EmailDirection = tab === "sent" ? "sent" : "received";
   const emails = await getEmails(ctx.db, ctx.wedding.id, direction);
@@ -221,144 +227,192 @@ function ReceivedList({
 async function EmailView({
   ctx,
   email,
+  thread,
   bounced,
 }: {
   ctx: WeddingContext;
   email: Email;
-  bounced: boolean;
+  thread: Email[];
+  bounced: Set<string>;
 }) {
-  const sent = email.direction === "sent";
-  if (!email.is_read && ctx.canEdit)
-    await markEmailRead(ctx.db, email.id).catch(() => undefined);
+  const fromSentTab = email.direction === "sent";
+  if (ctx.canEdit) {
+    await Promise.all(
+      thread
+        .filter((m) => !m.is_read && m.direction === "received")
+        .map((m) => markEmailRead(ctx.db, m.id).catch(() => undefined)),
+    );
+  }
 
-  const paths = Array.isArray(email.attachments)
-    ? email.attachments.filter((p): p is string => typeof p === "string")
-    : [];
-  const attachments = await Promise.all(
-    paths.map(async (path) => ({
-      name: path
-        .split("/")
-        .pop()!
-        .replace(/^[0-9a-f-]{36}-/, ""),
-      url: await getEmailAttachmentUrl(ctx.db, path).catch(() => null),
-    })),
+  const messages = await Promise.all(
+    thread.map(async (message) => {
+      const paths = Array.isArray(message.attachments)
+        ? message.attachments.filter((p): p is string => typeof p === "string")
+        : [];
+      const attachments = await Promise.all(
+        paths.map(async (path) => ({
+          name: path
+            .split("/")
+            .pop()!
+            .replace(/^[0-9a-f-]{36}-/, ""),
+          url: await getEmailAttachmentUrl(ctx.db, path).catch(() => null),
+        })),
+      );
+      // There's no vendors screen yet, so a vendor link is shown without a link.
+      const links = [
+        message.linked_budget_item_id && { label: "Budget", section: "budget" },
+        message.linked_task_id && { label: "Checklist", section: "tasks" },
+        message.linked_vendor_id && { label: "Vendors" },
+      ].filter((l): l is { label: string; section?: string } => !!l);
+      return { message, attachments, links };
+    }),
   );
-  // There's no vendors screen yet, so a vendor link is shown without a link.
-  const links = [
-    email.linked_budget_item_id && { label: "Budget", section: "budget" },
-    email.linked_task_id && { label: "Checklist", section: "tasks" },
-    email.linked_vendor_id && { label: "Vendors" },
-  ].filter((l): l is { label: string; section?: string } => !!l);
+
+  const latest = thread[thread.length - 1] ?? email;
+  const suggestEmail =
+    email.direction === "received"
+      ? email
+      : [...thread].reverse().find((m) => m.direction === "received");
 
   return (
     <div className="mt-10 space-y-6">
       <Link
-        href={sent ? "/?section=inbox&tab=sent" : "/?section=inbox"}
+        href={fromSentTab ? "/?section=inbox&tab=sent" : "/?section=inbox"}
         className={secondaryButtonClass}
       >
         <ArrowLeft className="mr-2 h-5 w-5" aria-hidden="true" />
-        {sent ? "Sent emails" : "All emails"}
+        {fromSentTab ? "Sent emails" : "All emails"}
       </Link>
 
-      <Card>
-        <div className="flex flex-wrap items-start gap-4">
-          <div className="min-w-0 flex-1">
-            <h2 className="text-2xl font-bold text-[#35151f]">
-              {email.subject || "(no subject)"}
-            </h2>
-            {sent ? (
-              <p className="mt-2 text-base break-words text-[#695b60]">
-                To{" "}
-                <span className="font-semibold text-[#4b2734]">
-                  {email.to_address}
-                </span>
-                {userName(ctx, email.sent_by) &&
-                  ` · Sent by ${userName(ctx, email.sent_by)}`}
-              </p>
-            ) : (
-              <p className="mt-2 text-base text-[#695b60]">
-                From{" "}
-                <span className="font-semibold text-[#4b2734]">
-                  {email.from_name
-                    ? `${email.from_name} <${email.from_address}>`
-                    : email.from_address}
-                </span>
-              </p>
-            )}
-            <p className="text-base text-[#806c74]">
-              <LocalDateTime iso={email.received_at} timeZone={ctx.timeZone} />
-            </p>
-          </div>
-          {ctx.canEdit && (
-            <form action={deleteEmailAction}>
-              <input type="hidden" name="emailId" value={email.id} />
-              <button
-                type="submit"
-                aria-label="Delete this email"
-                className={quietButtonClass}
-              >
-                <Trash2 className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </form>
-          )}
-        </div>
-
-        {links.length > 0 && (
-          <p className="mt-4 flex flex-wrap items-center gap-2 text-base text-[#695b60]">
-            Added to:
-            {links.map((l) =>
-              l.section ? (
-                <Link key={l.label} href={`/?section=${l.section}`}>
-                  <Badge tone="good">{l.label}</Badge>
-                </Link>
-              ) : (
-                <Badge key={l.label} tone="good">
-                  {l.label}
-                </Badge>
-              ),
-            )}
-          </p>
-        )}
-
-        {bounced && (
-          <p
-            role="status"
-            className="mt-4 rounded-xl bg-[#f8e7dc] px-4 py-3 text-base text-[#8a3f1d]"
-          >
-            This address didn&apos;t accept your email. Check the address with
-            them.
-          </p>
-        )}
-
-        <div className="mt-6 border-t border-[#f0e8ea] pt-6">
-          <EmailBody email={email} />
-        </div>
-
-        {attachments.length > 0 && (
-          <ul className="mt-6 flex flex-wrap gap-3 border-t border-[#f0e8ea] pt-6">
-            {attachments.map((a) => (
-              <li key={a.name}>
-                {a.url ? (
-                  <a
-                    href={a.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={secondaryButtonClass}
-                  >
-                    <Paperclip className="mr-2 h-5 w-5" aria-hidden="true" />
-                    {a.name}
-                  </a>
+      {messages.map(({ message, attachments, links }, index) => {
+        const isSent = message.direction === "sent";
+        return (
+          <Card key={message.id}>
+            <div className="flex flex-wrap items-start gap-4">
+              <div className="min-w-0 flex-1">
+                {index === 0 ? (
+                  <h2 className="text-2xl font-bold text-[#35151f]">
+                    {message.subject || "(no subject)"}
+                  </h2>
                 ) : (
-                  <span className="text-base text-[#806c74]">{a.name}</span>
+                  <p className="text-lg font-bold text-[#35151f]">
+                    {message.subject || "(no subject)"}
+                  </p>
                 )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+                {isSent ? (
+                  <p className="mt-2 text-base break-words text-[#695b60]">
+                    To{" "}
+                    <span className="font-semibold text-[#4b2734]">
+                      {message.to_address}
+                    </span>
+                    {userName(ctx, message.sent_by) &&
+                      ` · Sent by ${userName(ctx, message.sent_by)}`}
+                  </p>
+                ) : (
+                  <p className="mt-2 text-base text-[#695b60]">
+                    From{" "}
+                    <span className="font-semibold text-[#4b2734]">
+                      {message.from_name
+                        ? `${message.from_name} <${message.from_address}>`
+                        : message.from_address}
+                    </span>
+                  </p>
+                )}
+                <p className="text-base text-[#806c74]">
+                  <LocalDateTime
+                    iso={message.received_at}
+                    timeZone={ctx.timeZone}
+                  />
+                </p>
+              </div>
+              {ctx.canEdit && (
+                <form action={deleteEmailAction}>
+                  <input type="hidden" name="emailId" value={message.id} />
+                  <button
+                    type="submit"
+                    aria-label="Delete this email"
+                    className={quietButtonClass}
+                  >
+                    <Trash2 className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                </form>
+              )}
+            </div>
 
-      {ctx.canEdit && !sent && (
-        <EmailSuggestions weddingId={ctx.wedding.id} emailId={email.id} />
+            {links.length > 0 && (
+              <p className="mt-4 flex flex-wrap items-center gap-2 text-base text-[#695b60]">
+                Added to:
+                {links.map((l) =>
+                  l.section ? (
+                    <Link key={l.label} href={`/?section=${l.section}`}>
+                      <Badge tone="good">{l.label}</Badge>
+                    </Link>
+                  ) : (
+                    <Badge key={l.label} tone="good">
+                      {l.label}
+                    </Badge>
+                  ),
+                )}
+              </p>
+            )}
+
+            {bounced.has(message.id) && (
+              <p
+                role="status"
+                className="mt-4 rounded-xl bg-[#f8e7dc] px-4 py-3 text-base text-[#8a3f1d]"
+              >
+                This address didn&apos;t accept your email. Check the address
+                with them.
+              </p>
+            )}
+
+            <div className="mt-6 border-t border-[#f0e8ea] pt-6">
+              <EmailBody email={message} />
+            </div>
+
+            {attachments.length > 0 && (
+              <ul className="mt-6 flex flex-wrap gap-3 border-t border-[#f0e8ea] pt-6">
+                {attachments.map((a) => (
+                  <li key={a.name}>
+                    {a.url ? (
+                      <a
+                        href={a.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={secondaryButtonClass}
+                      >
+                        <Paperclip
+                          className="mr-2 h-5 w-5"
+                          aria-hidden="true"
+                        />
+                        {a.name}
+                      </a>
+                    ) : (
+                      <span className="text-base text-[#806c74]">{a.name}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        );
+      })}
+
+      {ctx.canEdit && (
+        <ReplyForm
+          weddingId={ctx.wedding.id}
+          emailId={latest.id}
+          title={weddingTitle(ctx.wedding)}
+          defaultTo={replyRecipient(thread, email)}
+          defaultSubject={replySubject(latest.subject || email.subject)}
+        />
+      )}
+
+      {ctx.canEdit && suggestEmail && (
+        <EmailSuggestions
+          weddingId={ctx.wedding.id}
+          emailId={suggestEmail.id}
+        />
       )}
     </div>
   );

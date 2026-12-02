@@ -67,12 +67,16 @@ import { getInboxDomains } from "@/lib/email/domains";
 import { checkInviteAddress } from "@/lib/email/invite-address";
 import { INVITE_MESSAGES } from "@/lib/email/invite-messages";
 import { NEW_EMAIL_MESSAGES, sentMessage } from "@/lib/email/new-email";
-import { sendEmail } from "@/lib/email/resend";
+import { getSentEmailMessageId, sendEmail } from "@/lib/email/resend";
 import {
   sendInviteEmail,
   type SendInviteResult,
 } from "@/lib/email/send-invite";
-import { sendNewEmail } from "@/lib/email/send-new-email";
+import {
+  sendNewEmail,
+  sendReplyEmail,
+  type SendNewEmailResult,
+} from "@/lib/email/send-new-email";
 import { sendPasswordResetEmail } from "@/lib/email/send-password-reset";
 import { siteOrigin } from "@/lib/site-origin";
 import { todayIn } from "@/lib/time-zone";
@@ -1181,26 +1185,22 @@ export type NewEmailFormState = FormState & {
   sentTo?: string;
 };
 
-/** New email on the Inbox (spec 004, step 6a): checks, sends, then saves it as sent. */
-export async function sendNewEmailAction(
-  _prev: NewEmailFormState,
-  form: FormData,
-): Promise<NewEmailFormState> {
-  const db = await signedInDb();
-  const weddingId = required(form, "weddingId");
+function emailFormValues(form: FormData) {
   const raw = (key: string) => {
     const value = form.get(key);
     return typeof value === "string" ? value : "";
   };
-  const values = {
+  return {
     to: raw("to"),
     subject: raw("subject"),
     message: raw("message"),
   };
-  const result = await sendNewEmail(db, weddingId, values, {
-    sender: sendEmail,
-    domains: getInboxDomains(),
-  });
+}
+
+function emailFormResult(
+  result: SendNewEmailResult,
+  values: { to: string; subject: string; message: string },
+): NewEmailFormState {
   if (result.ok) {
     revalidatePath("/");
     return { message: sentMessage(result.to), sentTo: result.to };
@@ -1215,4 +1215,37 @@ export async function sendNewEmailAction(
           ? "to"
           : undefined;
   return { error: NEW_EMAIL_MESSAGES[result.reason], values, field };
+}
+
+/** New email on the Inbox (spec 004, step 6a): checks, sends, then saves it as sent. */
+export async function sendNewEmailAction(
+  _prev: NewEmailFormState,
+  form: FormData,
+): Promise<NewEmailFormState> {
+  const db = await signedInDb();
+  const weddingId = required(form, "weddingId");
+  const values = emailFormValues(form);
+  const result = await sendNewEmail(db, weddingId, values, {
+    sender: sendEmail,
+    domains: getInboxDomains(),
+    getMessageId: getSentEmailMessageId,
+  });
+  return emailFormResult(result, values);
+}
+
+/** Reply on an email page (spec 004, step 5): threads in Resend and in the Inbox. */
+export async function sendReplyEmailAction(
+  _prev: NewEmailFormState,
+  form: FormData,
+): Promise<NewEmailFormState> {
+  const db = await signedInDb();
+  const weddingId = required(form, "weddingId");
+  const emailId = required(form, "emailId");
+  const values = emailFormValues(form);
+  const result = await sendReplyEmail(db, weddingId, emailId, values, {
+    sender: sendEmail,
+    domains: getInboxDomains(),
+    getMessageId: getSentEmailMessageId,
+  });
+  return emailFormResult(result, values);
 }

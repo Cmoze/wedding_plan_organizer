@@ -28,6 +28,7 @@ export type EmailSummary = Pick<
   | "is_read"
   | "direction"
   | "sent_by"
+  | "thread_id"
 >;
 
 /** One Inbox tab's list, newest first (no bodies). Received is the default (N8). */
@@ -40,7 +41,7 @@ export async function getEmails(
     await db
       .from("emails")
       .select(
-        "id, from_address, from_name, to_address, subject, received_at, is_read, direction, sent_by",
+        "id, from_address, from_name, to_address, subject, received_at, is_read, direction, sent_by, thread_id",
       )
       .eq("wedding_id", weddingId)
       .eq("direction", direction)
@@ -49,7 +50,7 @@ export async function getEmails(
 }
 
 /**
- * Couple or planner, right after a new email went out (spec 004, step 6a): saves it in the
+ * Couple or planner, right after an email went out (spec 004, steps 5 and 6a): saves it in the
  * Inbox as sent and read, as themselves. Returns its id.
  */
 export async function saveSentEmail(
@@ -63,6 +64,9 @@ export async function saveSentEmail(
     body_text: string;
     body_html: string;
     sent_by: string;
+    in_reply_to_email_id?: string | null;
+    thread_id?: string | null;
+    message_id?: string | null;
   },
 ): Promise<string> {
   const { data, error } = await db
@@ -77,6 +81,31 @@ export async function saveSentEmail(
 
 export async function getEmail(db: Db, emailId: string): Promise<Email> {
   return unwrap(await db.from("emails").select("*").eq("id", emailId).single());
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Loads every message in `email`'s conversation in time order (oldest first).
+ * Falls back to `[email]` if `thread_id` is not a UUID or nothing else matches.
+ */
+export async function getEmailThread(
+  db: Db,
+  weddingId: string,
+  email: Email,
+): Promise<Email[]> {
+  const rootId = email.thread_id ?? email.id;
+  if (!UUID.test(rootId)) return [email];
+  const rows = unwrap(
+    await db
+      .from("emails")
+      .select("*")
+      .eq("wedding_id", weddingId)
+      .or(`id.eq.${rootId},thread_id.eq.${rootId}`)
+      .order("received_at", { ascending: true })
+      .order("created_at", { ascending: true }),
+  );
+  return rows.length > 0 ? rows : [email];
 }
 
 export async function markEmailRead(
@@ -186,6 +215,31 @@ export async function findEmailCopy(
     ),
   );
   return copy ? { id: copy.id } : null;
+}
+
+/**
+ * For the inbound email webhook only, with the admin client: finds the existing email in the
+ * wedding matching the first candidate `Message-ID` (ordered by `In-Reply-To` then newest
+ * `References`), or null if this starts a new thread.
+ */
+export async function findThreadParent(
+  adminDb: Db,
+  weddingId: string,
+  candidateIds: string[],
+): Promise<Pick<Email, "id" | "thread_id" | "message_id"> | null> {
+  if (candidateIds.length === 0) return null;
+  const rows = unwrap(
+    await adminDb
+      .from("emails")
+      .select("id, thread_id, message_id")
+      .eq("wedding_id", weddingId)
+      .in("message_id", candidateIds),
+  );
+  for (const id of candidateIds) {
+    const match = rows.find((row) => row.message_id === id);
+    if (match) return match;
+  }
+  return null;
 }
 
 /** For the webhook: stores an attachment and returns its path for `emails.attachments`. */

@@ -280,6 +280,7 @@ export type Database = {
           from_address: string;
           from_name: string | null;
           id: string;
+          in_reply_to_email_id: string | null;
           is_read: boolean;
           linked_budget_item_id: string | null;
           linked_task_id: string | null;
@@ -289,6 +290,7 @@ export type Database = {
           received_at: string;
           sent_by: string | null;
           subject: string;
+          thread_id: string | null;
           to_address: string;
           updated_at: string;
           wedding_id: string;
@@ -303,6 +305,7 @@ export type Database = {
           from_address: string;
           from_name?: string | null;
           id?: string;
+          in_reply_to_email_id?: string | null;
           is_read?: boolean;
           linked_budget_item_id?: string | null;
           linked_task_id?: string | null;
@@ -312,6 +315,7 @@ export type Database = {
           received_at?: string;
           sent_by?: string | null;
           subject?: string;
+          thread_id?: string | null;
           to_address: string;
           updated_at?: string;
           wedding_id: string;
@@ -325,6 +329,7 @@ export type Database = {
           from_address?: string;
           from_name?: string | null;
           id?: string;
+          in_reply_to_email_id?: string | null;
           is_read?: boolean;
           linked_budget_item_id?: string | null;
           linked_task_id?: string | null;
@@ -334,11 +339,19 @@ export type Database = {
           received_at?: string;
           sent_by?: string | null;
           subject?: string;
+          thread_id?: string | null;
           to_address?: string;
           updated_at?: string;
           wedding_id?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "emails_in_reply_to_email_id_fkey";
+            columns: ["in_reply_to_email_id"];
+            isOneToOne: false;
+            referencedRelation: "emails";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "emails_linked_budget_item_id_wedding_id_fkey";
             columns: ["linked_budget_item_id", "wedding_id"];
@@ -359,6 +372,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "vendors";
             referencedColumns: ["id", "wedding_id"];
+          },
+          {
+            foreignKeyName: "emails_thread_id_fkey";
+            columns: ["thread_id"];
+            isOneToOne: false;
+            referencedRelation: "emails";
+            referencedColumns: ["id"];
           },
           {
             foreignKeyName: "emails_wedding_id_fkey";

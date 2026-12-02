@@ -39,7 +39,10 @@ vi.mock("@/lib/db/invites", async (original) => ({
 vi.mock("@/lib/email/send-invite", () => ({
   sendInviteEmail: m.sendInviteEmail,
 }));
-vi.mock("@/lib/email/resend", () => ({ sendEmail: m.sendEmail }));
+vi.mock("@/lib/email/resend", () => ({
+  sendEmail: m.sendEmail,
+  getSentEmailMessageId: vi.fn(),
+}));
 
 const { createInviteAction, sendInviteAgainAction } =
   await import("@/app/actions");

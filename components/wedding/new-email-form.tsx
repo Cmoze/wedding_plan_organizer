@@ -1,8 +1,19 @@
 "use client";
 
-import { PenLine } from "lucide-react";
-import { useActionState, useEffect, useRef, useState } from "react";
-import { sendNewEmailAction, type NewEmailFormState } from "@/app/actions";
+import { PenLine, Reply } from "lucide-react";
+import {
+  useActionState,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import {
+  sendNewEmailAction,
+  sendReplyEmailAction,
+  type NewEmailFormState,
+} from "@/app/actions";
 import {
   Field,
   FormMessage,
@@ -16,18 +27,33 @@ import {
   SUBJECT_MAX,
 } from "@/lib/email/new-email";
 
-/**
- * New email on the Inbox (spec 004, step 6a). Only rendered for the couple and planners (N1).
- * A refused or failed send keeps everything typed and moves focus to the field at fault (N6).
- */
-export function NewEmailForm({
+type ComposerAction = (
+  prev: NewEmailFormState,
+  form: FormData,
+) => Promise<NewEmailFormState>;
+
+function EmailComposer({
   weddingId,
   title,
+  action,
+  buttonLabel,
+  heading,
+  icon,
+  defaultTo,
+  defaultSubject,
+  extraFields,
 }: {
   weddingId: string;
-  /** The couple's names, which the email goes out under. */
   title: string;
+  action: ComposerAction;
+  buttonLabel: string;
+  heading: string;
+  icon: ReactNode;
+  defaultTo?: string;
+  defaultSubject?: string;
+  extraFields?: ReactNode;
 }) {
+  const headingId = useId();
   const [open, setOpen] = useState(false);
   const [sentNote, setSentNote] = useState<string | undefined>();
   const [state, formAction, pending] = useActionState<
@@ -35,7 +61,7 @@ export function NewEmailForm({
     FormData
   >(async (prev, form) => {
     try {
-      const next = await sendNewEmailAction(prev, form);
+      const next = await action(prev, form);
       // A send that worked closes the form and says where it went (N5).
       if (next.sentTo) {
         setOpen(false);
@@ -58,7 +84,7 @@ export function NewEmailForm({
   const messageRef = useRef<HTMLTextAreaElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
 
-  // After a send that worked, focus returns to New email; an error focuses its field.
+  // After a send that worked, focus returns to the trigger; an error focuses its field.
   useEffect(() => {
     if (state.sentTo) {
       openRef.current?.focus();
@@ -81,8 +107,8 @@ export function NewEmailForm({
           }}
           className={primaryButtonClass}
         >
-          <PenLine className="mr-2 h-5 w-5" aria-hidden="true" />
-          New email
+          {icon}
+          {buttonLabel}
         </button>
         <FormMessage message={sentNote} />
       </div>
@@ -96,16 +122,17 @@ export function NewEmailForm({
     <form
       action={formAction}
       className="space-y-4 rounded-[24px] border border-[#ead9de] bg-white p-5 sm:p-6"
-      aria-labelledby="new-email-title"
+      aria-labelledby={headingId}
     >
-      <h2 id="new-email-title" className="text-xl font-bold text-[#35151f]">
-        New email
+      <h2 id={headingId} className="text-xl font-bold text-[#35151f]">
+        {heading}
       </h2>
       <p className="text-base text-[#695b60]">
         It goes out from {title} at your wedding address, so their reply lands
         here for everyone helping you.
       </p>
       <input type="hidden" name="weddingId" value={weddingId} />
+      {extraFields}
       <Field label="To">
         <input
           ref={toRef}
@@ -114,7 +141,7 @@ export function NewEmailForm({
           required
           autoComplete="off"
           placeholder="hello@bloomflorals.example.com"
-          defaultValue={values?.to}
+          defaultValue={values?.to ?? defaultTo}
           aria-invalid={invalid("to")}
           className={inputClass}
         />
@@ -125,7 +152,7 @@ export function NewEmailForm({
           name="subject"
           required
           maxLength={SUBJECT_MAX}
-          defaultValue={values?.subject}
+          defaultValue={values?.subject ?? defaultSubject}
           aria-invalid={invalid("subject")}
           className={inputClass}
         />
@@ -156,5 +183,60 @@ export function NewEmailForm({
         </button>
       </div>
     </form>
+  );
+}
+
+/**
+ * New email on the Inbox (spec 004, step 6a). Only rendered for the couple and planners (N1).
+ * A refused or failed send keeps everything typed and moves focus to the field at fault (N6).
+ */
+export function NewEmailForm({
+  weddingId,
+  title,
+}: {
+  weddingId: string;
+  /** The couple's names, which the email goes out under. */
+  title: string;
+}) {
+  return (
+    <EmailComposer
+      weddingId={weddingId}
+      title={title}
+      action={sendNewEmailAction}
+      buttonLabel="New email"
+      heading="New email"
+      icon={<PenLine className="mr-2 h-5 w-5" aria-hidden="true" />}
+    />
+  );
+}
+
+/**
+ * Reply form on an email page (spec 004, step 5). Couple and planners only.
+ */
+export function ReplyForm({
+  weddingId,
+  emailId,
+  title,
+  defaultTo,
+  defaultSubject,
+}: {
+  weddingId: string;
+  emailId: string;
+  title: string;
+  defaultTo: string;
+  defaultSubject: string;
+}) {
+  return (
+    <EmailComposer
+      weddingId={weddingId}
+      title={title}
+      action={sendReplyEmailAction}
+      buttonLabel="Reply"
+      heading="Reply"
+      icon={<Reply className="mr-2 h-5 w-5" aria-hidden="true" />}
+      defaultTo={defaultTo}
+      defaultSubject={defaultSubject}
+      extraFields={<input type="hidden" name="emailId" value={emailId} />}
+    />
   );
 }

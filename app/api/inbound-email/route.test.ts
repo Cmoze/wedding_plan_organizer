@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   getWeddingByEmailSlug: vi.fn(),
   findEmailCopy: vi.fn(),
+  findThreadParent: vi.fn(),
   saveInboundEmail: vi.fn(),
   uploadEmailAttachment: vi.fn(),
   getReceivedEmail: vi.fn(),
@@ -23,6 +24,7 @@ vi.mock("@/lib/db/email-sends", () => ({
 vi.mock("@/lib/db/emails", () => ({
   deleteEmailAttachments: mocks.deleteEmailAttachments,
   findEmailCopy: mocks.findEmailCopy,
+  findThreadParent: mocks.findThreadParent,
   saveInboundEmail: mocks.saveInboundEmail,
   uploadEmailAttachment: mocks.uploadEmailAttachment,
 }));
@@ -77,6 +79,7 @@ beforeEach(() => {
     slug === "maya-jordan" ? { id: "wedding-1" } : null,
   );
   mocks.findEmailCopy.mockResolvedValue(null);
+  mocks.findThreadParent.mockResolvedValue(null);
   mocks.saveInboundEmail.mockResolvedValue({ id: "email-1" });
   mocks.getReceivedEmail.mockResolvedValue({
     id: "em_1",
@@ -316,5 +319,48 @@ describe("POST /api/inbound-email", () => {
     vi.stubEnv("INBOUND_EMAIL_OLD_DOMAINS", "");
     const res = await POST(request({ to: [`maya-jordan@${NEW}`] }));
     expect(res.status).toBe(500);
+  });
+
+  it("threads an incoming reply via In-Reply-To / References", async () => {
+    mocks.getReceivedEmail.mockResolvedValue({
+      id: "em_reply",
+      from: "Bloom Florals <hello@bloomflorals.example>",
+      to: [`maya-jordan@${NEW}`],
+      subject: "Re: Your quote",
+      text: "Yes, June 12 is open!",
+      html: null,
+      created_at: "2026-12-02T10:00:00Z",
+      headers: {
+        "in-reply-to": "<sent-2@mail.togetherwed.com>",
+        references:
+          "<root-1@bloomflorals.example> <sent-2@mail.togetherwed.com>",
+      },
+    });
+    mocks.findThreadParent.mockResolvedValue({
+      id: "email-sent-2",
+      thread_id: "email-root-1",
+      message_id: "<sent-2@mail.togetherwed.com>",
+    });
+
+    const res = await POST(
+      request({
+        email_id: "em_reply",
+        message_id: "<reply-3@bloomflorals.example>",
+        to: [`maya-jordan@${NEW}`],
+        subject: "Re: Your quote",
+      }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(mocks.findThreadParent).toHaveBeenCalledWith(
+      expect.anything(),
+      "wedding-1",
+      ["<sent-2@mail.togetherwed.com>", "<root-1@bloomflorals.example>"],
+    );
+    expect(mocks.saveInboundEmail.mock.calls[0][1]).toMatchObject({
+      in_reply_to_email_id: "email-sent-2",
+      thread_id: "email-root-1",
+      message_id: "<reply-3@bloomflorals.example>",
+    });
   });
 });
