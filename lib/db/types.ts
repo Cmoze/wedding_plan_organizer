@@ -25,6 +25,7 @@ export type Database = {
           summary: string;
           wedding_id: string;
         };
+        ComputedFields: never;
         Insert: {
           action: string;
           actor_id?: string | null;
@@ -70,6 +71,7 @@ export type Database = {
           vendor_id: string | null;
           wedding_id: string;
         };
+        ComputedFields: never;
         Insert: {
           actual?: number | null;
           category: string;
@@ -132,6 +134,7 @@ export type Database = {
           sort_order: number;
           title: string;
         };
+        ComputedFields: never;
         Insert: {
           category: string;
           created_at?: string;
@@ -163,6 +166,7 @@ export type Database = {
           updated_at: string;
           wedding_id: string;
         };
+        ComputedFields: never;
         Insert: {
           author_id?: string | null;
           body: string;
@@ -219,6 +223,7 @@ export type Database = {
           to_address: string;
           wedding_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           email_id?: string | null;
@@ -243,6 +248,13 @@ export type Database = {
         };
         Relationships: [
           {
+            foreignKeyName: "email_sends_email_id_fkey";
+            columns: ["email_id"];
+            isOneToOne: false;
+            referencedRelation: "emails";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "email_sends_invite_id_fkey";
             columns: ["invite_id"];
             isOneToOne: false;
@@ -260,7 +272,7 @@ export type Database = {
       };
       emails: {
         Row: {
-          attachments: Json;
+          attachments: NonNullable<Json>;
           body_html: string | null;
           body_text: string | null;
           created_at: string;
@@ -281,8 +293,9 @@ export type Database = {
           updated_at: string;
           wedding_id: string;
         };
+        ComputedFields: never;
         Insert: {
-          attachments?: Json;
+          attachments?: NonNullable<Json>;
           body_html?: string | null;
           body_text?: string | null;
           created_at?: string;
@@ -304,7 +317,7 @@ export type Database = {
           wedding_id: string;
         };
         Update: {
-          attachments?: Json;
+          attachments?: NonNullable<Json>;
           body_html?: string | null;
           body_text?: string | null;
           created_at?: string;
@@ -369,6 +382,7 @@ export type Database = {
           updated_at: string;
           wedding_id: string;
         };
+        ComputedFields: never;
         Insert: {
           all_day?: boolean;
           created_at?: string;
@@ -412,6 +426,7 @@ export type Database = {
           wedding_id: string;
           welcomed_at: string | null;
         };
+        ComputedFields: never;
         Insert: {
           done?: string[];
           hidden_at?: string | null;
@@ -452,6 +467,7 @@ export type Database = {
           updated_at: string;
           wedding_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           description: string;
@@ -519,6 +535,7 @@ export type Database = {
           updated_at: string;
           wedding_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           email?: string | null;
@@ -584,6 +601,7 @@ export type Database = {
           updated_at: string;
           wedding_id: string;
         };
+        ComputedFields: never;
         Insert: {
           address_line1?: string | null;
           address_line2?: string | null;
@@ -634,6 +652,7 @@ export type Database = {
           updated_at: string;
           wedding_id: string;
         };
+        ComputedFields: never;
         Insert: {
           category?: string | null;
           created_at?: string;
@@ -674,6 +693,7 @@ export type Database = {
           updated_at: string;
           wedding_id: string;
         };
+        ComputedFields: never;
         Insert: {
           board_id: string;
           caption?: string | null;
@@ -727,6 +747,7 @@ export type Database = {
           updated_at: string;
           wedding_id: string;
         };
+        ComputedFields: never;
         Insert: {
           accepted_at?: string | null;
           accepted_by?: string | null;
@@ -773,6 +794,7 @@ export type Database = {
           user_id: string;
           wedding_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           display_name?: string;
@@ -811,6 +833,7 @@ export type Database = {
           user_id: string;
           wedding_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           emoji?: string;
@@ -856,6 +879,7 @@ export type Database = {
           url: string;
           wedding_id: string;
         };
+        ComputedFields: never;
         Insert: {
           created_at?: string;
           id?: string;
@@ -903,6 +927,7 @@ export type Database = {
           vendor_id: string | null;
           wedding_id: string;
         };
+        ComputedFields: never;
         Insert: {
           assignee_id?: string | null;
           category?: string | null;
@@ -988,6 +1013,7 @@ export type Database = {
           user_id: string;
           wedding_id: string | null;
         };
+        ComputedFields: never;
         Insert: {
           id?: string;
           last_seen_at?: string;
@@ -1033,6 +1059,7 @@ export type Database = {
           website: string | null;
           wedding_id: string;
         };
+        ComputedFields: never;
         Insert: {
           contact_name?: string | null;
           created_at?: string;
@@ -1085,6 +1112,7 @@ export type Database = {
           updated_at: string;
           wedding_date: string | null;
         };
+        ComputedFields: never;
         Insert: {
           budget_total?: number | null;
           created_at?: string;
