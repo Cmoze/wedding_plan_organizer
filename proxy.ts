@@ -5,6 +5,9 @@ import { updateSession } from "@/lib/db/supabase/proxy";
 const PUBLIC_PATHS = [
   "/login",
   "/signup",
+  "/forgot-password",
+  "/reset-password",
+  "/auth/callback",
   "/invite",
   "/rsvp",
   "/find-event",
@@ -13,7 +16,7 @@ const PUBLIC_PATHS = [
 ];
 // "/" shows the landing page when signed out; only the exact path, not everything under it.
 const PUBLIC_EXACT = ["/"];
-const AUTH_PAGES = ["/login", "/signup"];
+const AUTH_PAGES = ["/login", "/signup", "/forgot-password"];
 
 const matches = (pathname: string, paths: string[]) =>
   paths.some((p) => pathname === p || pathname.startsWith(`${p}/`));

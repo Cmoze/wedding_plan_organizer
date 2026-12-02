@@ -3,8 +3,8 @@ import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/db/types";
 
 /**
- * Service-role client: bypasses RLS. Only for webhooks and AI routes (tell Caleb when you
- * add a caller). Never import from a Client Component.
+ * Service-role client: bypasses RLS. Only for webhooks, AI routes, and password-reset
+ * link generation. Never import from a Client Component.
  */
 export function createAdminClient() {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;

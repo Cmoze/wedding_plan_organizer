@@ -6,7 +6,13 @@ import { redirect } from "next/navigation";
 import { webLink } from "@/components/wedding/format";
 import { hasCouple } from "@/components/wedding/roles";
 import { ACTIVE_WEDDING_COOKIE } from "@/lib/active-wedding";
-import { getCurrentUser, signIn, signOut, signUp } from "@/lib/db/auth";
+import {
+  getCurrentUser,
+  signIn,
+  signOut,
+  signUp,
+  updatePassword,
+} from "@/lib/db/auth";
 import {
   GUEST_FIELDS,
   parseGuestCsv,
@@ -55,6 +61,7 @@ import {
 } from "@/lib/db/invites";
 import { createRegistryLink, deleteRegistryLink } from "@/lib/db/registry";
 import { DbError, type Db } from "@/lib/db/shared";
+import { createAdminClient } from "@/lib/db/supabase/admin";
 import { createClient } from "@/lib/db/supabase/server";
 import { getInboxDomains } from "@/lib/email/domains";
 import { checkInviteAddress } from "@/lib/email/invite-address";
@@ -66,6 +73,7 @@ import {
   type SendInviteResult,
 } from "@/lib/email/send-invite";
 import { sendNewEmail } from "@/lib/email/send-new-email";
+import { sendPasswordResetEmail } from "@/lib/email/send-password-reset";
 import { siteOrigin } from "@/lib/site-origin";
 import { todayIn } from "@/lib/time-zone";
 import { viewerTimeZone } from "@/lib/time-zone-server";
@@ -201,6 +209,90 @@ export async function signOutAction(form?: FormData) {
   forgetCachedPages();
   const invite = form ? invitePath(form) : null;
   redirect(invite ? `/login?invite=${invite.split("/").pop()}` : "/login");
+}
+
+const RESET_ERRORS = {
+  empty: "Enter your email address.",
+  invalid: "Enter a valid email address.",
+  inbox: "That's a wedding inbox address. Enter your account email.",
+  rateLimited: "Too many reset requests. Wait a few minutes and try again.",
+  failed: "We couldn't send the reset email right now. Try again in a moment.",
+} as const;
+
+export async function requestPasswordResetAction(
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const email = text(form, "email");
+  const invite = text(form, "invite");
+  const headerList = await headers();
+  let origin: string;
+  try {
+    origin = siteOrigin(headerList);
+  } catch (e) {
+    console.error("password-reset: can't build the reset link", e);
+    return { error: RESET_ERRORS.failed };
+  }
+
+  const forwarded = headerList.get("x-forwarded-for");
+  const ip =
+    forwarded?.split(",")[0]?.trim() ||
+    headerList.get("x-real-ip")?.trim() ||
+    null;
+
+  const result = await sendPasswordResetEmail(email, {
+    generateLink: async (addr) => {
+      const admin = createAdminClient();
+      const { data, error } = await admin.auth.admin.generateLink({
+        type: "recovery",
+        email: addr,
+      });
+      if (error) {
+        const notFound =
+          error.code === "user_not_found" || error.status === 404;
+        return { ok: false, notFound, error };
+      }
+      const hashedToken = data.properties?.hashed_token;
+      if (!hashedToken) {
+        return {
+          ok: false,
+          notFound: false,
+          error: new Error("Missing hashed_token"),
+        };
+      }
+      return { ok: true, hashedToken };
+    },
+    sender: sendEmail,
+    origin,
+    domains: getInboxDomains(),
+    invite: invite && UUID.test(invite) ? invite : null,
+    ip,
+  });
+
+  if (!result.ok) return { error: RESET_ERRORS[result.reason] };
+  return {
+    message: `If there's an account for ${email?.trim().toLowerCase()}, we sent a link to reset your password.`,
+  };
+}
+
+export async function updatePasswordAction(
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const db = await createClient();
+  if (!(await getCurrentUser(db)))
+    return { error: "Your reset link expired. Request a new one." };
+  const password = text(form, "password");
+  if (!password) return { error: "Enter a new password." };
+  if (password.length < 6)
+    return { error: "Use a password of at least 6 characters." };
+  try {
+    await updatePassword(db, password);
+  } catch (e) {
+    return { error: friendly(e) };
+  }
+  forgetCachedPages();
+  redirect(invitePath(form) ?? "/");
 }
 
 export async function createWeddingAction(

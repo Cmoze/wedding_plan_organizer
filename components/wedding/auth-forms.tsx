@@ -10,8 +10,10 @@ import {
 } from "react";
 import {
   createWeddingAction,
+  requestPasswordResetAction,
   signInAction,
   signUpAction,
+  updatePasswordAction,
   type FormState,
 } from "@/app/actions";
 import {
@@ -94,6 +96,14 @@ export function LoginForm({
       <Field label="Password">
         <PasswordInput autoComplete="current-password" required />
       </Field>
+      <div className="-mt-3 flex justify-end">
+        <Link
+          href={withInvite("/forgot-password", invite)}
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-[#6f1d37] underline underline-offset-4"
+        >
+          Forgot password?
+        </Link>
+      </div>
       <FormMessage error={state.error} message={state.message} />
       <button
         type="submit"
@@ -161,6 +171,71 @@ export function SignUpForm({
           Log in
         </Link>
       </p>
+    </form>
+  );
+}
+
+export function ForgotPasswordForm({
+  invite,
+  email,
+}: { invite?: string; email?: string } = {}) {
+  const [state, action, pending] = useActionState<FormState, FormData>(
+    requestPasswordResetAction,
+    {},
+  );
+  return (
+    <form action={action} className="space-y-5">
+      {invite && <input type="hidden" name="invite" value={invite} />}
+      <Field label="Email">
+        <input
+          name="email"
+          type="email"
+          autoComplete="email"
+          defaultValue={email}
+          required
+          className={inputClass}
+        />
+      </Field>
+      <FormMessage error={state.error} message={state.message} />
+      <button
+        type="submit"
+        disabled={pending}
+        className={`${primaryButtonClass} w-full`}
+      >
+        {pending ? "Sending link..." : "Send reset link"}
+      </button>
+      <p className="text-center text-base text-[#695b60]">
+        Remembered your password?{" "}
+        <Link
+          href={withInvite("/login", invite)}
+          className="font-bold text-[#6f1d37] underline underline-offset-4"
+        >
+          Log in
+        </Link>
+      </p>
+    </form>
+  );
+}
+
+export function ResetPasswordForm({ invite }: { invite?: string } = {}) {
+  const [state, action, pending] = useActionState<FormState, FormData>(
+    updatePasswordAction,
+    {},
+  );
+  return (
+    <form action={action} className="space-y-5">
+      {invite && <input type="hidden" name="invite" value={invite} />}
+      <Field label="New password" hint="At least 6 characters.">
+        <PasswordInput autoComplete="new-password" minLength={6} required />
+      </Field>
+      <FormMessage error={state.error} message={state.message} />
+      <button
+        type="submit"
+        disabled={pending}
+        className={`${primaryButtonClass} w-full`}
+      >
+        {pending ? "Saving..." : "Save new password"}
+      </button>
     </form>
   );
 }

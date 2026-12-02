@@ -36,6 +36,12 @@ export async function signOut(db: Db) {
   if (error) throw new DbError(error.message, error.code);
 }
 
+export async function updatePassword(db: Db, password: string) {
+  const { data, error } = await db.auth.updateUser({ password });
+  if (error) throw new DbError(error.message, error.code);
+  return data.user;
+}
+
 /** The signed-in user's id, email and sign-up name, verified (safe to use on the server), or null. */
 export async function getCurrentUser(db: Db): Promise<{
   id: string;
