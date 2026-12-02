@@ -7,7 +7,8 @@
 
 - **2026-12-02, built (Option B):** added "Forgot password?" on `/login`, `/forgot-password`, `/auth/callback`, and `/reset-password`, using `createAdminClient().auth.admin.generateLink({ type: "recovery", email })` + Resend (`noreply@mail.togetherwed.com`) with per-email (3 / 15 min) and per-IP (10 / 15 min) rate limits.
 - **Checked locally (`next build` + `next start -p 3005`):** `./scripts/check.sh` (34 test files / 263 tests passed, 2 DB/eval suites skipped) and `npm run build` (21/21 static/partial-prerender pages) pass. `curl` confirmed `/login` (200, "Forgot password?"), `/forgot-password` (200), `/reset-password` signed out (200, expired/missing link message), and `/auth/callback?type=recovery&next=%2Freset-password` (307 → `/reset-password?error=link`).
-- **Remaining:** end-to-end test with a real email + password change (human checks inbox) and pushing to `main` (asks human first).
+- **Checked end-to-end locally (2026-12-02, port 3005, builder):** requested a reset on `/forgot-password`, received the email, opened the link, saved a new password on `/reset-password`, and confirmed it worked.
+- **Remaining:** push to `main` (asks human first) and confirm once on `https://togetherwed.com`.
 
 ## Problem
 
@@ -46,7 +47,7 @@ A simple "Forgot password?" flow matching the existing auth pages (`AuthLayout`,
 
 - [x] `/login` shows a "Forgot password?" link to `/forgot-password` (preserving `?invite=<token>` if present).
 - [x] Submitting `/forgot-password` returns a neutral confirmation whether or not the email has an account.
-- [ ] Opening the reset link lands on `/reset-password`, updates the password (min 6 chars), and takes the user to `/` (or back to `/invite/<token>`).
+- [x] Opening the reset link lands on `/reset-password`, updates the password (min 6 chars), and takes the user to `/` (or back to `/invite/<token>`). (Verified locally by builder 2026-12-02.)
 - [ ] Logging in afterward works with the new password and fails with the old password.
 - [x] An expired, reused, or broken link shows a clear message on `/reset-password` with a link to request a new one.
 - [x] `./scripts/check.sh` and `npm run build` pass, with unit tests covering redirect sanitization and reset actions/helpers.
