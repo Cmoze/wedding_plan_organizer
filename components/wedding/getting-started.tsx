@@ -472,7 +472,11 @@ export function GuidedLessons({
 
   if (!lesson || !active) return null;
   const step = lesson.steps[active.step];
-  const stop = () => go(null);
+  const stop = () => {
+    go(null);
+    // Lessons return to the unfinished steps on Home; the tour closes where it began.
+    if (lesson.kind !== "tour") router.push("/?section=home");
+  };
   const skip = () => advance(active.step + 1);
   const tour = lesson.kind === "tour";
   const back = () =>

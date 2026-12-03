@@ -51,7 +51,17 @@ unchecked; see the live check below.
 - **Builder-reported live check (earlier this week, recorded 2026-12-02):** creating a new
   account and wedding displayed the guided first steps. Counted as a pass at the builder's
   request; it was not repeated in this session.
-- **Next (2026-12-02):** fix and recheck the Stop route; complete the remaining helper/couple,
+- **Stop fix and local recheck (2026-12-02, `wt/live-check-006`):** Stop clears the active
+  lesson and navigates Home; Quick tour Stop closes in place. On the production build at
+  `http://localhost:3006` in the designated test wedding: starting Checklist and stopping
+  both before and after Tasks finished loading returned to `/?section=home`; reloading
+  showed no coach and both unfinished lessons with Start buttons at 0 of 2. Quick tour Stop
+  from Tasks stayed on Tasks across reload; returning Home still showed 0 of 2. No tasks or
+  invitations were changed; no browser console errors were captured. `./scripts/check.sh`
+  passed (281 tests; 74 skipped), and `npm run build` passed. These results are local;
+  the fix awaits production deployment and a live recheck.
+- **Next (2026-12-02):** land the Stop fix with the builder's approval and recheck on live;
+  complete the remaining helper/couple,
   responsive, cross-device and Lessons-report checks on safe test fixtures. The Inbox lesson
   remains Phase 2; Spec 004's new-domain inbox is now live.
 
