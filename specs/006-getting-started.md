@@ -59,9 +59,16 @@ unchecked; see the live check below.
   from Tasks stayed on Tasks across reload; returning Home still showed 0 of 2. No tasks or
   invitations were changed; no browser console errors were captured. `./scripts/check.sh`
   passed (281 tests; 74 skipped), and `npm run build` passed. These results are local;
-  the fix awaits production deployment and a live recheck.
-- **Next (2026-12-02):** land the Stop fix with the builder's approval and recheck on live;
-  complete the remaining helper/couple,
+  see the production verification below for the deployed result.
+- **Stop fix deployed and verified (2026-12-02, `607c7bd`):** Vercel reported Ready for
+  `togetherwedding-6n6ijmdss-cmoze.vercel.app`, aliased to `https://togetherwed.com`.
+  In the designated test wedding, Checklist Start opened Tasks; Stop returned to
+  `/?section=home`. Reload kept both lessons available at 0 of 2 with no coach resumed.
+  Quick tour Stop from Tasks stayed on Tasks after reload; Home still showed 0 of 2.
+  No browser console errors were captured and no tasks or invitations were changed.
+  **Pass:** Stop navigation, unfinished lesson persistence after reload, and tour closing
+  in place. This resolves the Stop failure above; other untested criteria remain open.
+- **Next (2026-12-02):** complete the remaining helper/couple,
   responsive, cross-device and Lessons-report checks on safe test fixtures. The Inbox lesson
   remains Phase 2; Spec 004's new-domain inbox is now live.
 
