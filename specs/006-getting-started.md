@@ -1,7 +1,10 @@
 # Spec 006: Guided first steps
 
-**Status:** In progress. Phase 1 built 2026-11-30 (commit 342cfd8); helper lessons checked
-locally; couple lessons and phone not checked yet; not on the live site.
+**Status:** In progress. Phase 1 built 2026-11-30 (commit 342cfd8). The Getting started card
+and 10-step Quick tour were observed on the live site at `https://togetherwed.com` on
+2026-12-02 (`main` `9204416`). The builder reports that first-use steps appeared after
+creating a new account and wedding earlier this week. Other acceptance criteria remain
+unchecked; see the live check below.
 **Date:** 2026-11-30
 
 ## Progress
@@ -34,9 +37,23 @@ locally; couple lessons and phone not checked yet; not on the live site.
 - **Couple lessons, run by the builder (test account "Pilot", wedding "Pilot & Smith"):** both
   finished (2/2). Invite saved; one to-do, assigned to themselves, left open (the check-off step
   was skipped). Phone layout checked with the Quick tour at 375 px.
-- **Next (agreed 2026-11-30):** after this ships, invites send themselves from the wedding's
-  address (added to spec 004 as an early step). Then the Invite lesson drops its "press send in
-  your email app" step.
+- **Live check (2026-12-02, `https://togetherwed.com`, `main` `9204416`):** in the designated
+  test wedding `ctest-dtest`, Home showed the Getting started card at 0 of 2 done with Invite
+  and Checklist lessons. The Quick tour opened, displayed all 10 steps, expanded More to show
+  its links at step 6, and closed on Done; the Getting started card remained at 0 of 2. The
+  Home target was visible beside the tour card in the desktop screenshot. No tasks or
+  invitations were changed. **Pass:** live card presence and
+  Quick tour sequence. **Fail:** starting **Start your checklist** from Home and pressing
+  **Stop** left the app on Tasks instead of returning Home. Reloading remained on Tasks, so
+  the unstarted lesson card on Home after reload was not confirmed. **Not checked:** console
+  errors, 375 px layout, welcome-card once-only behavior, saved lesson actions, helper/Piper
+  lesson, Hide for now across devices, and the `npm run usage` Lessons column.
+- **Builder-reported live check (earlier this week, recorded 2026-12-02):** creating a new
+  account and wedding displayed the guided first steps. Counted as a pass at the builder's
+  request; it was not repeated in this session.
+- **Next (2026-12-02):** fix and recheck the Stop route; complete the remaining helper/couple,
+  responsive, cross-device and Lessons-report checks on safe test fixtures. The Inbox lesson
+  remains Phase 2; Spec 004's new-domain inbox is now live.
 
 ## Test data to clean up
 
