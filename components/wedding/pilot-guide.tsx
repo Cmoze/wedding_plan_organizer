@@ -47,10 +47,13 @@ function usePilotGuideProgress(
 ) {
   const [progress, setProgress] =
     useState<PilotGuideProgress>(DEFAULT_PROGRESS);
+  const progressRef = useRef<PilotGuideProgress>(DEFAULT_PROGRESS);
 
   useEffect(() => {
     const refresh = () => {
-      setProgress(readPilotGuideProgress(weddingId, userId, role));
+      const latest = readPilotGuideProgress(weddingId, userId, role);
+      progressRef.current = latest;
+      setProgress(latest);
     };
     refresh();
 
@@ -82,11 +85,10 @@ function usePilotGuideProgress(
 
   const update = useCallback(
     (updater: (prev: PilotGuideProgress) => PilotGuideProgress) => {
-      setProgress((prev) => {
-        const next = updater(prev);
-        writePilotGuideProgress(weddingId, userId, next);
-        return next;
-      });
+      const next = updater(progressRef.current);
+      progressRef.current = next;
+      setProgress(next);
+      writePilotGuideProgress(weddingId, userId, next);
     },
     [weddingId, userId],
   );
