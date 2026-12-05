@@ -1,0 +1,1897 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pilot Guide — In-App Mockup</title>
+    <!-- Interactive static mockup for the signed-in Pilot Guide (not app code). Open in a browser. -->
+    <style>
+      :root {
+        --ink: #35151f;
+        --ink-2: #492734;
+        --muted: #75666c;
+        --muted-2: #8a6f79;
+        --line: #eadfe2;
+        --line-strong: #ddcbd1;
+        --paper: #fffdfb;
+        --page: #faf7f4;
+        --blush: #fbf3f5;
+        --accent: #f4e7eb;
+        --wine: #6f1d37;
+        --wine-2: #58172c;
+        --warn-bg: #f8e7dc;
+        --warn-ink: #8a3f1d;
+        --green-bg: #e5f1ea;
+        --green-ink: #24553f;
+        --serif:
+          "Bodoni MT", "Iowan Old Style", "Palatino Linotype", "Book Antiqua",
+          serif;
+        --sans: Arial, "Helvetica Neue", sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: #efe7e2;
+        color: var(--ink);
+        font-family: var(--sans);
+      }
+
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+      }
+
+      button:focus-visible,
+      a:focus-visible,
+      input:focus-visible {
+        outline: 2px solid #8c3c58;
+        outline-offset: 2px;
+      }
+
+      /* Mockup controls bar */
+      .controls {
+        position: sticky;
+        top: 0;
+        z-index: 60;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 16px;
+        padding: 12px 20px;
+        background: #2b1219;
+        color: #f6ecef;
+        font-size: 13px;
+      }
+
+      .controls strong {
+        font-weight: 700;
+        margin-right: auto;
+      }
+
+      .control-group {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .control-label {
+        font-size: 12px;
+        color: #d9bfc7;
+      }
+
+      .seg {
+        display: inline-flex;
+        background: #43202b;
+        border-radius: 999px;
+        padding: 3px;
+      }
+
+      .seg button {
+        border: 0;
+        background: transparent;
+        color: #e7d3d9;
+        padding: 6px 12px;
+        border-radius: 999px;
+        font-size: 12px;
+      }
+
+      .seg button[aria-pressed="true"] {
+        background: #f6ecef;
+        color: #2b1219;
+        font-weight: 700;
+      }
+
+      .notes {
+        max-width: 1180px;
+        margin: 16px auto 0;
+        padding: 0 16px;
+        font-size: 13px;
+        color: #5e4b52;
+        line-height: 1.5;
+      }
+
+      .stage {
+        display: flex;
+        justify-content: center;
+        padding: 16px 16px 48px;
+      }
+
+      /* Workspace frame */
+      .frame {
+        position: relative;
+        overflow: hidden;
+        background: var(--page);
+        width: 1180px;
+        max-width: 100%;
+        min-height: 820px;
+        display: flex;
+        border-radius: 20px;
+        box-shadow: 0 30px 80px -30px rgba(53, 21, 31, 0.45);
+        transition: width 0.2s ease;
+      }
+
+      .frame.phone {
+        width: 375px;
+        min-height: 780px;
+        border-radius: 28px;
+        border: 6px solid #2b1219;
+      }
+
+      /* Sidebar */
+      aside.side {
+        width: 240px;
+        flex-shrink: 0;
+        background: var(--paper);
+        border-right: 1px solid var(--line);
+        padding: 26px 18px;
+        display: flex;
+        flex-direction: column;
+      }
+
+      .frame.phone aside.side {
+        display: none;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 0 8px;
+      }
+
+      .brand .mark {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: var(--blush);
+        display: grid;
+        place-items: center;
+        color: var(--wine);
+        flex-shrink: 0;
+      }
+
+      .brand b {
+        font-size: 16px;
+        display: block;
+        line-height: 1.25;
+      }
+
+      .brand small {
+        color: #806c74;
+        font-size: 13px;
+      }
+
+      .side-label {
+        margin: 34px 12px 10px;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+        font-weight: 700;
+        color: var(--muted-2);
+        text-transform: uppercase;
+      }
+
+      nav.menu {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      nav.menu button {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 11px 12px;
+        border-radius: 14px;
+        font-size: 14px;
+        color: var(--ink-2);
+        border: 0;
+        background: none;
+        text-align: left;
+      }
+
+      nav.menu button.on {
+        background: var(--blush);
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      nav.menu button:hover:not(.on) {
+        background: #faf5f6;
+      }
+
+      .side-note {
+        margin-top: auto;
+        border: 1px solid var(--line);
+        background: var(--blush);
+        border-radius: 16px;
+        padding: 14px;
+      }
+
+      .side-note p {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.45;
+      }
+
+      .side-note .t {
+        font-weight: 700;
+        margin-bottom: 4px;
+      }
+
+      .side-note .b {
+        color: var(--muted);
+      }
+
+      /* Main column */
+      .main {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+
+      header.top {
+        min-height: 76px;
+        flex-shrink: 0;
+        border-bottom: 1px solid var(--line);
+        background: var(--paper);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 0 28px;
+      }
+
+      .frame.phone header.top {
+        padding: 0 12px;
+        min-height: 68px;
+      }
+
+      .top-left {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .phone-menu-btn {
+        display: none;
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        border: 1px solid var(--line-strong);
+        background: #fff;
+        color: var(--wine);
+        align-items: center;
+        justify-content: center;
+      }
+
+      .frame.phone .phone-menu-btn {
+        display: inline-flex;
+      }
+
+      .tagline {
+        font-size: 14px;
+        font-weight: 500;
+        color: #806c74;
+        margin: 0;
+      }
+
+      .frame.phone .tagline {
+        display: none;
+      }
+
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .header-pill-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 14px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: #fff;
+        color: var(--wine);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .header-pill-btn:hover {
+        background: var(--blush);
+      }
+
+      .header-pill-btn.pilot-btn {
+        border-color: #d6b6c1;
+        background: var(--blush);
+      }
+
+      .header-pill-btn.pilot-btn[aria-expanded="true"] {
+        background: var(--wine);
+        border-color: var(--wine);
+        color: #fff;
+      }
+
+      .frame.phone .header-pill-btn .btn-text {
+        display: none;
+      }
+
+      .frame.phone .header-pill-btn {
+        padding: 0 11px;
+      }
+
+      .who {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        padding: 5px 14px 5px 5px;
+        background: #fff;
+        min-height: 44px;
+      }
+
+      .frame.phone .who {
+        padding: 4px 10px 4px 4px;
+      }
+
+      .avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: var(--accent);
+        color: var(--wine);
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        font-size: 13px;
+        flex-shrink: 0;
+      }
+
+      .who-meta b {
+        color: var(--ink-2);
+        font-size: 13px;
+        display: block;
+        max-width: 140px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .frame.phone .who-meta b {
+        max-width: 72px;
+      }
+
+      .who-meta small {
+        display: block;
+        font-size: 11px;
+        color: #806c74;
+      }
+
+      .frame.phone .who-meta small {
+        display: none;
+      }
+
+      .logout-btn {
+        width: 44px;
+        height: 44px;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: #fff;
+        color: var(--wine);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .frame.phone .logout-btn {
+        display: none;
+      }
+
+      /* Workspace body */
+      .content {
+        flex: 1;
+        padding: 32px 36px 40px;
+        overflow-y: auto;
+      }
+
+      .frame.phone .content {
+        padding: 18px 16px 32px;
+      }
+
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: 22px;
+        max-width: 920px;
+        margin: 0 auto;
+      }
+
+      /* Hero banner */
+      .hero {
+        position: relative;
+        overflow: hidden;
+        border-radius: 28px;
+        background: var(--wine);
+        color: #fff;
+        padding: 28px 34px;
+        box-shadow: 0 20px 50px -28px rgba(80, 20, 43, 0.55);
+      }
+
+      .frame.phone .hero {
+        padding: 22px 20px;
+        border-radius: 24px;
+      }
+
+      .hero h1 {
+        font-family: var(--serif);
+        font-size: 40px;
+        line-height: 1.1;
+        margin: 0;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+      }
+
+      .frame.phone .hero h1 {
+        font-size: 28px;
+      }
+
+      .hero .sub {
+        margin: 8px 0 0;
+        color: #f3e8ec;
+        font-size: 16px;
+      }
+
+      .hero-stats {
+        margin-top: 22px;
+        padding-top: 18px;
+        border-top: 1px solid rgba(255, 255, 255, 0.2);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px 36px;
+      }
+
+      .hero-stat b {
+        font-family: var(--serif);
+        font-size: 32px;
+        font-weight: 600;
+        display: block;
+        line-height: 1;
+      }
+
+      .hero-stat span {
+        display: block;
+        margin-top: 6px;
+        font-size: 13px;
+        color: #f0dce3;
+      }
+
+      /* Cards */
+      .card {
+        border-radius: 24px;
+        border: 1px solid var(--line);
+        background: #fff;
+        padding: 24px 26px;
+        box-shadow: 0 2px 10px -4px rgba(53, 21, 31, 0.06);
+      }
+
+      .frame.phone .card {
+        padding: 18px;
+        border-radius: 20px;
+      }
+
+      .pilot-home-card {
+        border: 2px solid #dfbec9;
+        background: linear-gradient(180deg, #fffdfb 0%, #fbf3f5 100%);
+      }
+
+      .eyebrow {
+        margin: 0;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.15em;
+        text-transform: uppercase;
+        color: #956779;
+      }
+
+      .card h2 {
+        font-family: var(--serif);
+        font-size: 26px;
+        margin: 8px 0 0;
+        color: var(--ink);
+        line-height: 1.2;
+      }
+
+      .frame.phone .card h2 {
+        font-size: 22px;
+      }
+
+      .card-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+      }
+
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 11px;
+        border-radius: 999px;
+        background: var(--accent);
+        color: var(--wine);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 18px;
+        border-radius: 999px;
+        border: 0;
+        background: var(--wine);
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .btn-primary:hover {
+        background: var(--wine-2);
+      }
+
+      .btn-secondary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 0 16px;
+        border-radius: 999px;
+        border: 1px solid var(--line-strong);
+        background: #fff;
+        color: var(--wine);
+        font-size: 14px;
+        font-weight: 700;
+      }
+
+      .btn-secondary:hover {
+        background: var(--blush);
+      }
+
+      .btn-quiet {
+        background: transparent;
+        border: 0;
+        color: #75666c;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+        padding: 8px 4px;
+      }
+
+      .pilot-quick-grid {
+        margin-top: 16px;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .frame.phone .pilot-quick-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .quick-tile {
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        background: #fff;
+        padding: 14px;
+      }
+
+      .quick-tile .num {
+        display: inline-flex;
+        width: 24px;
+        height: 24px;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        background: var(--accent);
+        color: var(--wine);
+        font-size: 12px;
+        font-weight: 700;
+      }
+
+      .quick-tile h3 {
+        margin: 10px 0 4px;
+        font-size: 15px;
+        color: var(--ink);
+      }
+
+      .quick-tile p {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.45;
+        color: #695b60;
+      }
+
+      .pilot-home-foot {
+        margin-top: 16px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .progress-bar {
+        margin-top: 12px;
+        height: 8px;
+        border-radius: 999px;
+        background: var(--accent);
+        overflow: hidden;
+      }
+
+      .progress-bar > div {
+        height: 100%;
+        background: var(--wine);
+        border-radius: 999px;
+      }
+
+      .lesson-list {
+        list-style: none;
+        margin: 14px 0 0;
+        padding: 0;
+      }
+
+      .lesson-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 12px 0;
+        border-top: 1px solid #f0e8ea;
+      }
+
+      .lesson-row:first-child {
+        border-top: 0;
+      }
+
+      .lesson-ico {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: var(--blush);
+        color: var(--wine);
+        display: grid;
+        place-items: center;
+        flex-shrink: 0;
+      }
+
+      .lesson-text {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .lesson-text b {
+        display: block;
+        font-size: 16px;
+        color: var(--ink);
+      }
+
+      .lesson-text span {
+        display: block;
+        font-size: 14px;
+        color: #695b60;
+        margin-top: 2px;
+      }
+
+      /* Non-home placeholder view */
+      .section-placeholder h1 {
+        font-family: var(--serif);
+        font-size: 34px;
+        margin: 8px 0 6px;
+      }
+
+      .section-placeholder p {
+        color: #695b60;
+        margin: 0 0 18px;
+      }
+
+      /* Pilot Guide Modal / Drawer */
+      .backdrop {
+        position: absolute;
+        inset: 0;
+        z-index: 40;
+        background: rgba(53, 21, 31, 0.42);
+        display: none;
+        justify-content: flex-end;
+      }
+
+      .backdrop.open {
+        display: flex;
+      }
+
+      .drawer {
+        width: min(620px, 100%);
+        height: 100%;
+        background: var(--paper);
+        border-left: 1px solid var(--line);
+        box-shadow: -20px 0 60px -20px rgba(53, 21, 31, 0.35);
+        display: flex;
+        flex-direction: column;
+      }
+
+      .frame.phone .drawer {
+        width: 100%;
+        border-left: 0;
+      }
+
+      .drawer-head {
+        padding: 20px 24px 16px;
+        border-bottom: 1px solid var(--line);
+        background: #fff;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 14px;
+      }
+
+      .frame.phone .drawer-head {
+        padding: 16px;
+      }
+
+      .drawer-head h2 {
+        font-family: var(--serif);
+        font-size: 26px;
+        margin: 6px 0 4px;
+        color: var(--ink);
+      }
+
+      .drawer-head p {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.45;
+        color: #695b60;
+      }
+
+      .close-btn {
+        width: 44px;
+        height: 44px;
+        flex-shrink: 0;
+        border-radius: 999px;
+        border: 1px solid var(--line);
+        background: #fff;
+        color: var(--ink);
+        font-size: 18px;
+        display: grid;
+        place-items: center;
+      }
+
+      .close-btn:hover {
+        background: var(--blush);
+      }
+
+      .drawer-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 20px 24px 28px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .frame.phone .drawer-body {
+        padding: 16px;
+      }
+
+      .callout-warn {
+        border-radius: 16px;
+        background: var(--warn-bg);
+        color: var(--warn-ink);
+        padding: 14px 16px;
+        font-size: 14px;
+        line-height: 1.5;
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+      }
+
+      .callout-warn > div > strong:first-child {
+        display: block;
+        margin-bottom: 2px;
+      }
+
+      .guide-section {
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: #fff;
+        padding: 18px;
+      }
+
+      .guide-section h3 {
+        margin: 0 0 12px;
+        font-family: var(--serif);
+        font-size: 20px;
+        color: var(--ink);
+      }
+
+      .check-item {
+        display: flex;
+        gap: 12px;
+        padding: 12px 0;
+        border-top: 1px solid #f2eaec;
+        align-items: flex-start;
+      }
+
+      .check-item:first-of-type {
+        border-top: 0;
+        padding-top: 4px;
+      }
+
+      .check-item:last-of-type {
+        padding-bottom: 4px;
+      }
+
+      .check-item input[type="checkbox"] {
+        width: 22px;
+        height: 22px;
+        margin: 2px 0 0;
+        accent-color: var(--wine);
+        flex-shrink: 0;
+        cursor: pointer;
+      }
+
+      .check-item label {
+        flex: 1;
+        min-width: 0;
+        cursor: pointer;
+      }
+
+      .check-item .step-title {
+        display: block;
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--ink);
+      }
+
+      .check-item input:checked + label .step-title {
+        text-decoration: line-through;
+        color: var(--muted);
+      }
+
+      .check-item .step-desc {
+        display: block;
+        margin-top: 4px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: #5e4f55;
+      }
+
+      .step-actions {
+        margin-top: 8px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .mini-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        min-height: 36px;
+        padding: 0 12px;
+        border-radius: 999px;
+        border: 1px solid var(--line-strong);
+        background: var(--blush);
+        color: var(--wine);
+        font-size: 13px;
+        font-weight: 700;
+      }
+
+      .mini-link:hover {
+        background: var(--accent);
+      }
+
+      .role-list {
+        margin: 8px 0 0;
+        padding-left: 18px;
+        font-size: 13px;
+        line-height: 1.5;
+        color: #5e4f55;
+      }
+
+      .info-grid {
+        display: grid;
+        gap: 10px;
+      }
+
+      .info-row {
+        border-radius: 14px;
+        background: var(--page);
+        border: 1px solid var(--line);
+        padding: 12px 14px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: #5e4f55;
+      }
+
+      .info-row b {
+        color: var(--ink);
+        display: block;
+        margin-bottom: 2px;
+      }
+
+      .feedback-card {
+        border-radius: 18px;
+        background: var(--blush);
+        border: 1px solid #e2c8d1;
+        padding: 16px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: var(--ink-2);
+      }
+
+      .feedback-card b {
+        display: block;
+        font-size: 15px;
+        color: var(--wine);
+        margin-bottom: 4px;
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      .toast {
+        position: absolute;
+        bottom: 18px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 70;
+        background: #2b1219;
+        color: #fff;
+        padding: 10px 16px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 600;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+        display: none;
+      }
+
+      .toast.show {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="controls" role="region" aria-label="Mockup controls">
+      <strong>Pilot Guide — In-App Mockup</strong>
+
+      <div class="control-group">
+        <span class="control-label">Role:</span>
+        <div class="seg" role="group" aria-label="Role">
+          <button type="button" data-role="couple" aria-pressed="true">
+            Couple / Planner
+          </button>
+          <button type="button" data-role="helper" aria-pressed="false">
+            Helper
+          </button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">View:</span>
+        <div class="seg" role="group" aria-label="Entry view">
+          <button type="button" data-view="home-card" aria-pressed="true">
+            Home + Card
+          </button>
+          <button type="button" data-view="drawer" aria-pressed="false">
+            Header Drawer Open
+          </button>
+          <button type="button" data-view="inbox" aria-pressed="false">
+            Other Page + Header
+          </button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">Screen:</span>
+        <div class="seg" role="group" aria-label="Screen size">
+          <button type="button" data-screen="desktop" aria-pressed="true">
+            Desktop
+          </button>
+          <button type="button" data-screen="phone" aria-pressed="false">
+            Phone (375px)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <p class="notes">
+      <strong>Mockup concept:</strong> A persistent
+      <strong>Pilot guide</strong> button in the workspace header (next to
+      <em>Quick tour</em>) opens a calm slide-over drawer from anywhere in the
+      app, paired with a compact, dismissible <strong>Pilot guide</strong> card
+      on <strong>Home</strong>. Switch roles above to see how instructions adapt
+      for the couple vs. an invited helper.
+    </p>
+
+    <div class="stage">
+      <div class="frame" id="frame">
+        <aside class="side" aria-label="Sidebar">
+          <div class="brand">
+            <span class="mark" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <circle cx="9.5" cy="12" r="5.5"></circle>
+                <circle cx="14.5" cy="12" r="5.5"></circle>
+              </svg>
+            </span>
+            <div>
+              <b>Together</b>
+              <small>Wedding planning</small>
+            </div>
+          </div>
+
+          <p class="side-label">Plan together</p>
+          <nav class="menu" aria-label="Wedding workspace">
+            <button type="button" class="on" data-nav="home">Home</button>
+            <button type="button" data-nav="calendar">Calendar</button>
+            <button type="button" data-nav="tasks">Tasks</button>
+            <button type="button" data-nav="budget">Budget</button>
+            <button type="button" data-nav="guests">Guests</button>
+            <button type="button" data-nav="inbox">Inbox</button>
+            <button type="button" data-nav="team">Team</button>
+          </nav>
+
+          <div class="side-note">
+            <p class="t">Planning is a team effort</p>
+            <p class="b">
+              Share the little jobs and celebrate each thing you finish.
+            </p>
+          </div>
+        </aside>
+
+        <div class="main">
+          <header class="top">
+            <div class="top-left">
+              <button
+                type="button"
+                class="phone-menu-btn"
+                aria-label="Open workspace navigation"
+                onclick="showToast('Menu opens navigation')"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="20"
+                  height="20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+              </button>
+              <p class="tagline">A little progress, shared by everyone.</p>
+            </div>
+
+            <div class="header-actions">
+              <button
+                type="button"
+                class="header-pill-btn pilot-btn"
+                id="headerPilotBtn"
+                aria-expanded="false"
+                aria-controls="pilotDrawer"
+                aria-label="Open Pilot guide"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M9.5 9.5a2.5 2.5 0 0 1 5 .5c0 1.8-2.5 2-2.5 3.5" />
+                  <circle cx="12" cy="17" r="0.6" fill="currentColor" />
+                </svg>
+                <span class="btn-text">Pilot guide</span>
+              </button>
+
+              <button
+                type="button"
+                class="header-pill-btn"
+                onclick="showToast('Starts 10-step Quick tour')"
+                aria-label="Quick tour of Together"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <polygon points="15.5 8.5 13.5 13.5 8.5 15.5 10.5 10.5" />
+                </svg>
+                <span class="btn-text">Quick tour</span>
+              </button>
+
+              <div class="who">
+                <span class="avatar" id="avatarInitial">M</span>
+                <span class="who-meta">
+                  <b>Maya &amp; Jordan</b>
+                  <small id="roleLabel">Maya · Couple</small>
+                </span>
+              </div>
+
+              <button
+                type="button"
+                class="logout-btn"
+                aria-label="Log out"
+                onclick="showToast('Signed out')"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                  <polyline points="16 17 21 12 16 7" />
+                  <line x1="21" y1="12" x2="9" y2="12" />
+                </svg>
+              </button>
+            </div>
+          </header>
+
+          <main class="content">
+            <!-- Home view -->
+            <div class="stack" id="homeView">
+              <section class="hero">
+                <h1>Maya &amp; Jordan’s wedding</h1>
+                <p class="sub">September 18, 2027</p>
+                <div class="hero-stats">
+                  <div class="hero-stat">
+                    <b>287</b>
+                    <span>days to go</span>
+                  </div>
+                  <div class="hero-stat">
+                    <b>2</b>
+                    <span>tasks need attention</span>
+                  </div>
+                  <div class="hero-stat">
+                    <b>4</b>
+                    <span>plans coming up</span>
+                  </div>
+                  <div class="hero-stat">
+                    <b>18 / 64</b>
+                    <span>RSVP'd / invited</span>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Compact Home Pilot Guide Card -->
+              <section
+                class="card pilot-home-card"
+                id="homePilotCard"
+                aria-labelledby="pilotCardTitle"
+              >
+                <div class="card-head">
+                  <div>
+                    <p class="eyebrow">Welcome to the pilot</p>
+                    <h2 id="pilotCardTitle">Three things to try this week</h2>
+                  </div>
+                  <span class="badge" id="homeProgressBadge">0 of 5 tried</span>
+                </div>
+
+                <div class="pilot-quick-grid" id="homeTilesCouple">
+                  <div class="quick-tile">
+                    <span class="num">1</span>
+                    <h3>Invite your team</h3>
+                    <p>
+                      Add your partner or a helper on <strong>Team</strong>. If
+                      an invite hits Spam, use <strong>Copy link</strong>.
+                    </p>
+                  </div>
+                  <div class="quick-tile">
+                    <span class="num">2</span>
+                    <h3>Assign a to-do</h3>
+                    <p>
+                      Give at least one task to someone helping so they see it
+                      under <strong>Assigned to me</strong>.
+                    </p>
+                  </div>
+                  <div class="quick-tile">
+                    <span class="num">3</span>
+                    <h3>Test your wedding Inbox</h3>
+                    <p>
+                      Forward a vendor email to your
+                      <code>@mail.togetherwed.com</code> address and try Piper.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="pilot-quick-grid hidden" id="homeTilesHelper">
+                  <div class="quick-tile">
+                    <span class="num">1</span>
+                    <h3>See your tasks</h3>
+                    <p>
+                      Open <strong>Tasks → Assigned to me</strong> (or
+                      <strong>My tasks</strong> on Home) and check one off.
+                    </p>
+                  </div>
+                  <div class="quick-tile">
+                    <span class="num">2</span>
+                    <h3>Ask Piper a question</h3>
+                    <p>
+                      Tap <strong>Ask Piper</strong> in the corner instead of
+                      texting the couple for dates or details.
+                    </p>
+                  </div>
+                  <div class="quick-tile">
+                    <span class="num">3</span>
+                    <h3>Share ideas &amp; notes</h3>
+                    <p>
+                      Drop inspiration on <strong>Ideas</strong> or check the
+                      shared <strong>Calendar</strong> anytime.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="pilot-home-foot">
+                  <div style="display: flex; flex-wrap: wrap; gap: 10px">
+                    <button
+                      type="button"
+                      class="btn-primary"
+                      id="openGuideFromCard"
+                    >
+                      Open full pilot guide
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-secondary"
+                      onclick="showToast('Jumps to Team to send an invite')"
+                      id="cardQuickJump"
+                    >
+                      Go to Team
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn-quiet"
+                    id="dismissHomeCardBtn"
+                  >
+                    Hide card (keep in header)
+                  </button>
+                </div>
+              </section>
+
+              <div
+                class="hidden"
+                id="dismissedNotice"
+                style="text-align: right; font-size: 13px; color: #75666c"
+              >
+                Pilot guide hidden from Home —
+                <button
+                  type="button"
+                  class="btn-quiet"
+                  id="restoreHomeCardBtn"
+                  style="padding: 0"
+                >
+                  Show it again
+                </button>
+                or open <strong>Pilot guide</strong> in the header anytime.
+              </div>
+
+              <!-- Existing Getting Started Card (context) -->
+              <section class="card" aria-label="Getting started">
+                <p class="eyebrow">Getting started · 0 of 2 done</p>
+                <h2>Set up the things that matter most</h2>
+                <div class="progress-bar">
+                  <div style="width: 8%"></div>
+                </div>
+                <ul class="lesson-list">
+                  <li class="lesson-row">
+                    <span class="lesson-ico" aria-hidden="true">👥</span>
+                    <span class="lesson-text">
+                      <b>Invite someone helping you</b>
+                      <span
+                        >A parent, a friend, or a planner, with their own
+                        sign-in · 1 min</span
+                      >
+                    </span>
+                    <button
+                      type="button"
+                      class="btn-primary"
+                      onclick="showToast('Starts guided lesson')"
+                    >
+                      Start
+                    </button>
+                  </li>
+                  <li class="lesson-row">
+                    <span class="lesson-ico" aria-hidden="true">✓</span>
+                    <span class="lesson-text">
+                      <b>Start your checklist</b>
+                      <span
+                        >Pick your first to-dos, give one to someone, check one
+                        off · 2 min</span
+                      >
+                    </span>
+                    <button
+                      type="button"
+                      class="btn-primary"
+                      onclick="showToast('Starts guided lesson')"
+                    >
+                      Start
+                    </button>
+                  </li>
+                </ul>
+              </section>
+            </div>
+
+            <!-- Non-home view (to demonstrate header access from anywhere) -->
+            <div class="stack section-placeholder hidden" id="otherView">
+              <div>
+                <p class="eyebrow">Wedding Plan Organizer</p>
+                <h1 id="otherTitle">Wedding inbox</h1>
+                <p id="otherDesc">
+                  Keep vendor emails close to the plans they belong to. Notice
+                  the <strong>Pilot guide</strong> button stays in the header on
+                  every screen.
+                </p>
+                <div class="card">
+                  <p class="eyebrow">Your wedding email address</p>
+                  <p style="margin: 8px 0 14px; font-size: 16px">
+                    <strong>maya-jordan@mail.togetherwed.com</strong>
+                  </p>
+                  <button
+                    type="button"
+                    class="btn-secondary"
+                    onclick="
+                      showToast('Copied maya-jordan@mail.togetherwed.com')
+                    "
+                  >
+                    Copy address
+                  </button>
+                </div>
+              </div>
+            </div>
+          </main>
+        </div>
+
+        <!-- Slide-over Pilot Guide Drawer -->
+        <div class="backdrop" id="pilotBackdrop" role="presentation">
+          <section
+            class="drawer"
+            id="pilotDrawer"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="drawerTitle"
+          >
+            <div class="drawer-head">
+              <div>
+                <p class="eyebrow">Together Pilot · Dec 2026</p>
+                <h2 id="drawerTitle">Pilot guide</h2>
+                <p id="drawerSub">
+                  A quick checklist of what to try and what to expect while
+                  testing Together.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="close-btn"
+                id="closeDrawerBtn"
+                aria-label="Close pilot guide"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div class="drawer-body">
+              <!-- Couple / Planner checklist -->
+              <div id="coupleGuideContent" class="stack" style="gap: 16px">
+                <div class="callout-warn" role="note">
+                  <span aria-hidden="true" style="font-size: 18px">⚠️</span>
+                  <div>
+                    <strong>Heads-up on invite emails</strong>
+                    Our email domain is brand new, so invite emails can land in
+                    <strong>Spam</strong>. Let your partner or helper know to
+                    check Spam—or tap <strong>Copy link</strong> after inviting
+                    and text it to them.
+                  </div>
+                </div>
+
+                <section class="guide-section">
+                  <h3>What to try during the pilot</h3>
+
+                  <div class="check-item">
+                    <input type="checkbox" id="c1" class="pilot-check" />
+                    <label for="c1">
+                      <span class="step-title"
+                        >1. Invite your partner &amp; at least one helper</span
+                      >
+                      <span class="step-desc">
+                        Go to <strong>Team</strong>, enter their email, and pick
+                        their role. Ask them to sign up using the
+                        <strong>same email</strong> you invited.
+                      </span>
+                      <ul class="role-list">
+                        <li>
+                          <strong>Couple:</strong> full access, including team
+                          settings.
+                        </li>
+                        <li>
+                          <strong>Planner:</strong> add and change tasks,
+                          budget, calendar, ideas, and invites.
+                        </li>
+                        <li>
+                          <strong>Helper:</strong> add ideas, comment, and check
+                          off tasks assigned to them.
+                        </li>
+                      </ul>
+                      <div class="step-actions">
+                        <button
+                          type="button"
+                          class="mini-link"
+                          onclick="jumpTo('team', 'Opened Team section')"
+                        >
+                          Open Team →
+                        </button>
+                      </div>
+                    </label>
+                  </div>
+
+                  <div class="check-item">
+                    <input type="checkbox" id="c2" class="pilot-check" />
+                    <label for="c2">
+                      <span class="step-title"
+                        >2. Build a starter checklist &amp; assign a task</span
+                      >
+                      <span class="step-desc">
+                        Add a few tasks (from suggestions or your own) and pick
+                        someone under <strong>Assigned to</strong>. They'll see
+                        it on their own login right away.
+                      </span>
+                      <div class="step-actions">
+                        <button
+                          type="button"
+                          class="mini-link"
+                          onclick="jumpTo('tasks', 'Opened Tasks section')"
+                        >
+                          Open Tasks →
+                        </button>
+                      </div>
+                    </label>
+                  </div>
+
+                  <div class="check-item">
+                    <input type="checkbox" id="c3" class="pilot-check" />
+                    <label for="c3">
+                      <span class="step-title"
+                        >3. Forward or send a vendor email in Inbox</span
+                      >
+                      <span class="step-desc">
+                        Copy your
+                        <code>maya-jordan@mail.togetherwed.com</code> address
+                        and forward a vendor message—or compose/reply right from
+                        <strong>Inbox</strong>. Try Piper's suggestions to turn
+                        an email into a task, date, or budget item.
+                      </span>
+                      <div class="step-actions">
+                        <button
+                          type="button"
+                          class="mini-link"
+                          onclick="jumpTo('inbox', 'Opened Inbox section')"
+                        >
+                          Open Inbox →
+                        </button>
+                      </div>
+                    </label>
+                  </div>
+
+                  <div class="check-item">
+                    <input type="checkbox" id="c4" class="pilot-check" />
+                    <label for="c4">
+                      <span class="step-title"
+                        >4. Ask Piper a question about your plan</span
+                      >
+                      <span class="step-desc">
+                        Tap <strong>Ask Piper</strong> in the bottom corner on
+                        any page. Piper only makes changes after you tap
+                        <strong>Yes, do it</strong>.
+                      </span>
+                      <div class="step-actions">
+                        <button
+                          type="button"
+                          class="mini-link"
+                          onclick="showToast('Opened Ask Piper panel')"
+                        >
+                          Open Ask Piper →
+                        </button>
+                      </div>
+                    </label>
+                  </div>
+
+                  <div class="check-item">
+                    <input type="checkbox" id="c5" class="pilot-check" />
+                    <label for="c5">
+                      <span class="step-title"
+                        >5. Try Guests, Budget, Calendar, Ideas, or
+                        Registry</span
+                      >
+                      <span class="step-desc">
+                        Try adding a household under
+                        <strong>Guests</strong> (<em>A family or group</em>) or
+                        logging a deposit under <strong>Budget</strong>.
+                      </span>
+                      <div class="step-actions">
+                        <button
+                          type="button"
+                          class="mini-link"
+                          onclick="jumpTo('guests', 'Opened Guests section')"
+                        >
+                          Open Guests →
+                        </button>
+                        <button
+                          type="button"
+                          class="mini-link"
+                          onclick="jumpTo('budget', 'Opened Budget section')"
+                        >
+                          Open Budget →
+                        </button>
+                      </div>
+                    </label>
+                  </div>
+                </section>
+              </div>
+
+              <!-- Helper checklist -->
+              <div
+                id="helperGuideContent"
+                class="stack hidden"
+                style="gap: 16px"
+              >
+                <section class="guide-section">
+                  <h3>Your quick guide as a helper</h3>
+
+                  <div class="check-item">
+                    <input type="checkbox" id="h1" class="pilot-check" />
+                    <label for="h1">
+                      <span class="step-title"
+                        >1. Find tasks assigned to you</span
+                      >
+                      <span class="step-desc">
+                        Check <strong>My tasks</strong> on Home, or go to
+                        <strong>Tasks</strong> and tap
+                        <strong>Assigned to me</strong>. Tap a checkbox when you
+                        finish one—the couple sees it right away.
+                      </span>
+                      <div class="step-actions">
+                        <button
+                          type="button"
+                          class="mini-link"
+                          onclick="
+                            jumpTo('tasks', 'Opened Tasks → Assigned to me')
+                          "
+                        >
+                          Open Assigned to me →
+                        </button>
+                      </div>
+                    </label>
+                  </div>
+
+                  <div class="check-item">
+                    <input type="checkbox" id="h2" class="pilot-check" />
+                    <label for="h2">
+                      <span class="step-title"
+                        >2. Ask Piper before texting the couple</span
+                      >
+                      <span class="step-desc">
+                        Tap <strong>Ask Piper</strong> to look up dates, guest
+                        counts, or what's left to do without waiting on a reply.
+                      </span>
+                      <div class="step-actions">
+                        <button
+                          type="button"
+                          class="mini-link"
+                          onclick="showToast('Opened Ask Piper panel')"
+                        >
+                          Open Ask Piper →
+                        </button>
+                      </div>
+                    </label>
+                  </div>
+
+                  <div class="check-item">
+                    <input type="checkbox" id="h3" class="pilot-check" />
+                    <label for="h3">
+                      <span class="step-title"
+                        >3. Share ideas and check the calendar</span
+                      >
+                      <span class="step-desc">
+                        Save photos or links on <strong>Ideas</strong>, leave
+                        comments, and check <strong>Calendar</strong> for
+                        upcoming tastings or due dates.
+                      </span>
+                    </label>
+                  </div>
+                </section>
+              </div>
+
+              <!-- Shared Good-to-know section -->
+              <section class="guide-section">
+                <h3>Good to know</h3>
+                <div class="info-grid">
+                  <div class="info-row">
+                    <b>Quiet email notifications</b>
+                    You only get an email when someone assigns you a to-do,
+                    someone joins the wedding, or (for the couple) a Friday
+                    roundup if anything needs attention. Turn them off anytime
+                    under <strong>Team → Email notifications</strong>.
+                  </div>
+                  <div class="info-row">
+                    <b>Forgot password?</b>
+                    There’s a <strong>Forgot password?</strong> link on the
+                    login screen if anyone gets locked out.
+                  </div>
+                  <div class="info-row">
+                    <b>What Together records (privacy)</b>
+                    During the pilot, Together records when you visit and which
+                    sections you open (not what you type) so we know if the app
+                    is genuinely useful to come back to.
+                  </div>
+                </div>
+              </section>
+
+              <div class="feedback-card">
+                <b>How to share feedback</b>
+                Text Carter anytime if something is confusing, broken, or
+                missing. One thing we’d especially love to know:
+                <em
+                  >would you reply to vendors from Together’s Inbox, or from
+                  your personal email?</em
+                >
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <script>
+      const frame = document.getElementById("frame");
+      const homeView = document.getElementById("homeView");
+      const otherView = document.getElementById("otherView");
+      const otherTitle = document.getElementById("otherTitle");
+      const otherDesc = document.getElementById("otherDesc");
+      const backdrop = document.getElementById("pilotBackdrop");
+      const headerPilotBtn = document.getElementById("headerPilotBtn");
+      const homePilotCard = document.getElementById("homePilotCard");
+      const dismissedNotice = document.getElementById("dismissedNotice");
+      const coupleContent = document.getElementById("coupleGuideContent");
+      const helperContent = document.getElementById("helperGuideContent");
+      const homeTilesCouple = document.getElementById("homeTilesCouple");
+      const homeTilesHelper = document.getElementById("homeTilesHelper");
+      const avatarInitial = document.getElementById("avatarInitial");
+      const roleLabel = document.getElementById("roleLabel");
+      const cardQuickJump = document.getElementById("cardQuickJump");
+      const homeProgressBadge = document.getElementById("homeProgressBadge");
+      const toast = document.getElementById("toast");
+
+      let currentRole = "couple";
+      let toastTimer;
+
+      function showToast(msg) {
+        toast.textContent = msg;
+        toast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("show"), 2400);
+      }
+
+      function setPressed(selector, activeAttr, value) {
+        document.querySelectorAll(selector).forEach((btn) => {
+          btn.setAttribute(
+            "aria-pressed",
+            btn.getAttribute(activeAttr) === value ? "true" : "false",
+          );
+        });
+      }
+
+      function updateProgress() {
+        const selector =
+          currentRole === "couple"
+            ? "#coupleGuideContent .pilot-check"
+            : "#helperGuideContent .pilot-check";
+        const boxes = [...document.querySelectorAll(selector)];
+        const done = boxes.filter((b) => b.checked).length;
+        homeProgressBadge.textContent = `${done} of ${boxes.length} tried`;
+      }
+
+      function openDrawer() {
+        backdrop.classList.add("open");
+        headerPilotBtn.setAttribute("aria-expanded", "true");
+        document.getElementById("closeDrawerBtn").focus();
+      }
+
+      function closeDrawer() {
+        backdrop.classList.remove("open");
+        headerPilotBtn.setAttribute("aria-expanded", "false");
+      }
+
+      function setView(view) {
+        setPressed("[data-view]", "data-view", view);
+        if (view === "home-card") {
+          homeView.classList.remove("hidden");
+          otherView.classList.add("hidden");
+          homePilotCard.classList.remove("hidden");
+          dismissedNotice.classList.add("hidden");
+          closeDrawer();
+          setActiveNav("home");
+        } else if (view === "drawer") {
+          homeView.classList.remove("hidden");
+          otherView.classList.add("hidden");
+          openDrawer();
+          setActiveNav("home");
+        } else if (view === "inbox") {
+          homeView.classList.add("hidden");
+          otherView.classList.remove("hidden");
+          otherTitle.textContent = "Wedding inbox";
+          otherDesc.innerHTML =
+            "Keep vendor emails close to the plans they belong to. Notice the <strong>Pilot guide</strong> button stays in the header on every screen.";
+          closeDrawer();
+          setActiveNav("inbox");
+        }
+      }
+
+      function setRole(role) {
+        currentRole = role;
+        setPressed("[data-role]", "data-role", role);
+        const isHelper = role === "helper";
+        coupleContent.classList.toggle("hidden", isHelper);
+        helperContent.classList.toggle("hidden", !isHelper);
+        homeTilesCouple.classList.toggle("hidden", isHelper);
+        homeTilesHelper.classList.toggle("hidden", !isHelper);
+        avatarInitial.textContent = isHelper ? "S" : "M";
+        roleLabel.textContent = isHelper ? "Sam · Helper" : "Maya · Couple";
+        cardQuickJump.textContent = isHelper ? "Go to Tasks" : "Go to Team";
+        updateProgress();
+      }
+
+      function setActiveNav(id) {
+        document.querySelectorAll("nav.menu button").forEach((b) => {
+          b.classList.toggle("on", b.dataset.nav === id);
+        });
+      }
+
+      function jumpTo(section, msg) {
+        closeDrawer();
+        if (section === "home") {
+          setView("home-card");
+        } else {
+          homeView.classList.add("hidden");
+          otherView.classList.remove("hidden");
+          otherTitle.textContent =
+            section.charAt(0).toUpperCase() + section.slice(1);
+          setActiveNav(section);
+          setPressed("[data-view]", "data-view", "inbox");
+        }
+        showToast(msg);
+      }
+
+      document.querySelectorAll("[data-role]").forEach((btn) => {
+        btn.addEventListener("click", () => setRole(btn.dataset.role));
+      });
+
+      document.querySelectorAll("[data-view]").forEach((btn) => {
+        btn.addEventListener("click", () => setView(btn.dataset.view));
+      });
+
+      document.querySelectorAll("[data-screen]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          setPressed("[data-screen]", "data-screen", btn.dataset.screen);
+          frame.classList.toggle("phone", btn.dataset.screen === "phone");
+        });
+      });
+
+      document.querySelectorAll("nav.menu button").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.nav;
+          if (id === "home") setView("home-card");
+          else jumpTo(id, `Opened ${btn.textContent.trim()}`);
+        });
+      });
+
+      headerPilotBtn.addEventListener("click", () => {
+        if (backdrop.classList.contains("open")) closeDrawer();
+        else openDrawer();
+      });
+
+      document
+        .getElementById("openGuideFromCard")
+        .addEventListener("click", openDrawer);
+
+      document
+        .getElementById("closeDrawerBtn")
+        .addEventListener("click", closeDrawer);
+
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) closeDrawer();
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && backdrop.classList.contains("open")) {
+          closeDrawer();
+        }
+      });
+
+      document
+        .getElementById("dismissHomeCardBtn")
+        .addEventListener("click", () => {
+          homePilotCard.classList.add("hidden");
+          dismissedNotice.classList.remove("hidden");
+        });
+
+      document
+        .getElementById("restoreHomeCardBtn")
+        .addEventListener("click", () => {
+          homePilotCard.classList.remove("hidden");
+          dismissedNotice.classList.add("hidden");
+        });
+
+      document.querySelectorAll(".pilot-check").forEach((box) => {
+        box.addEventListener("change", updateProgress);
+      });
+
+      updateProgress();
+    </script>
+  </body>
+</html>
