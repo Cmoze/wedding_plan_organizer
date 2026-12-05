@@ -405,6 +405,7 @@ async function EmailView({
           title={weddingTitle(ctx.wedding)}
           defaultTo={replyRecipient(thread, email)}
           defaultSubject={replySubject(latest.subject || email.subject)}
+          draftEmailId={suggestEmail ? latest.id : undefined}
         />
       )}
 

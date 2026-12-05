@@ -1,6 +1,6 @@
 "use client";
 
-import { PenLine, Reply } from "lucide-react";
+import { PenLine, Reply, Sparkles } from "lucide-react";
 import {
   useActionState,
   useEffect,
@@ -26,6 +26,7 @@ import {
   NEW_EMAIL_MESSAGES,
   SUBJECT_MAX,
 } from "@/lib/email/new-email";
+import { draftIntoEmptyMessage } from "@/lib/ai/draft-field";
 
 type ComposerAction = (
   prev: NewEmailFormState,
@@ -41,6 +42,7 @@ function EmailComposer({
   icon,
   defaultTo,
   defaultSubject,
+  draftEmailId,
   extraFields,
 }: {
   weddingId: string;
@@ -51,11 +53,16 @@ function EmailComposer({
   icon: ReactNode;
   defaultTo?: string;
   defaultSubject?: string;
+  draftEmailId?: string;
   extraFields?: ReactNode;
 }) {
   const headingId = useId();
   const [open, setOpen] = useState(false);
   const [sentNote, setSentNote] = useState<string | undefined>();
+  const [messageValue, setMessageValue] = useState("");
+  const [drafting, setDrafting] = useState(false);
+  const [draftStatus, setDraftStatus] = useState("");
+  const [draftError, setDraftError] = useState("");
   const [state, formAction, pending] = useActionState<
     NewEmailFormState,
     FormData
@@ -83,6 +90,43 @@ function EmailComposer({
   const subjectRef = useRef<HTMLInputElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
+  const messageId = useId();
+
+  async function draftWithPiper() {
+    const message = messageRef.current;
+    if (!draftEmailId || !message || message.value !== "" || drafting) return;
+
+    setDrafting(true);
+    setDraftStatus("");
+    setDraftError("");
+    try {
+      const response = await fetch("/api/ai/email-draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ emailId: draftEmailId }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || typeof data.reply !== "string" || !data.reply.trim())
+        throw new Error("Piper couldn't draft a reply.");
+
+      const result = draftIntoEmptyMessage(
+        messageRef.current?.value ?? "",
+        data.reply,
+      );
+      if (!result.added) {
+        setMessageValue(result.value);
+        setDraftStatus("Your reply stayed as you wrote it.");
+        return;
+      }
+      message.value = result.value;
+      setMessageValue(result.value);
+      setDraftStatus("Draft added to your reply.");
+    } catch {
+      setDraftError("Piper couldn't draft a reply. You can write it yourself.");
+    } finally {
+      setDrafting(false);
+    }
+  }
 
   // After a send that worked, focus returns to the trigger; an error focuses its field.
   useEffect(() => {
@@ -103,6 +147,9 @@ function EmailComposer({
           type="button"
           onClick={() => {
             setSentNote(undefined);
+            setMessageValue(state.sentTo ? "" : (state.values?.message ?? ""));
+            setDraftStatus("");
+            setDraftError("");
             setOpen(true);
           }}
           className={primaryButtonClass}
@@ -157,18 +204,66 @@ function EmailComposer({
           className={inputClass}
         />
       </Field>
-      <Field label="Message">
+      <div>
+        <label
+          htmlFor={messageId}
+          className="mb-1.5 block text-base font-semibold text-[#4b2734]"
+        >
+          Message
+        </label>
+        {draftEmailId && (
+          <div className="mb-2">
+            <button
+              type="button"
+              onClick={draftWithPiper}
+              disabled={drafting || messageValue !== ""}
+              aria-busy={drafting || undefined}
+              aria-describedby={
+                messageValue !== "" ? `${messageId}-hint` : undefined
+              }
+              className={`${secondaryButtonClass} w-full justify-start sm:w-auto`}
+            >
+              <Sparkles className="mr-2 h-5 w-5" aria-hidden="true" />
+              {drafting ? "Piper is drafting..." : "Draft with Piper"}
+            </button>
+            {messageValue !== "" && (
+              <p
+                id={`${messageId}-hint`}
+                className="mt-1 text-sm text-[#806c74]"
+              >
+                Clear your reply to ask Piper for a draft.
+              </p>
+            )}
+          </div>
+        )}
         <textarea
           ref={messageRef}
+          id={messageId}
           name="message"
           required
           rows={8}
           maxLength={MESSAGE_MAX}
-          defaultValue={values?.message}
+          value={messageValue}
+          onChange={(event) => setMessageValue(event.target.value)}
           aria-invalid={invalid("message")}
           className={`${inputClass} py-3 leading-relaxed`}
         />
-      </Field>
+      </div>
+      {draftEmailId && (
+        <>
+          {draftError && (
+            <p
+              role="alert"
+              className="rounded-xl bg-[#f8e7dc] px-4 py-3 text-base text-[#8a3f1d]"
+            >
+              {draftError}
+            </p>
+          )}
+          <p role="status" aria-live="polite" className="sr-only">
+            {draftStatus}
+          </p>
+        </>
+      )}
       <FormMessage error={state.sentTo ? undefined : state.error} />
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={pending} className={primaryButtonClass}>
@@ -219,12 +314,14 @@ export function ReplyForm({
   title,
   defaultTo,
   defaultSubject,
+  draftEmailId,
 }: {
   weddingId: string;
   emailId: string;
   title: string;
   defaultTo: string;
   defaultSubject: string;
+  draftEmailId?: string;
 }) {
   return (
     <EmailComposer
@@ -236,6 +333,7 @@ export function ReplyForm({
       icon={<Reply className="mr-2 h-5 w-5" aria-hidden="true" />}
       defaultTo={defaultTo}
       defaultSubject={defaultSubject}
+      draftEmailId={draftEmailId}
       extraFields={<input type="hidden" name="emailId" value={emailId} />}
     />
   );
