@@ -32,9 +32,17 @@ import { WeeklySummaryCard } from "@/components/wedding/weekly-summary-card";
 import { getCouplePhotoUrl } from "@/lib/db/weddings";
 import { countGuests, getGuestList } from "@/lib/db/guests";
 import { GettingStartedCard } from "@/components/wedding/getting-started";
+import { PilotGuideHomeCard } from "@/components/wedding/pilot-guide";
 import { getGettingStarted } from "@/lib/db/getting-started";
+import type { PilotGuideViewer } from "@/lib/pilot-guide-state";
 
-export async function HomeSection({ ctx }: { ctx: WeddingContext }) {
+export async function HomeSection({
+  ctx,
+  pilotGuide = null,
+}: {
+  ctx: WeddingContext;
+  pilotGuide?: PilotGuideViewer | null;
+}) {
   const { wedding, db, today } = ctx;
   const [
     overdueTasks,
@@ -189,6 +197,8 @@ export async function HomeSection({ ctx }: { ctx: WeddingContext }) {
           </Link>
         </section>
       )}
+
+      {pilotGuide && <PilotGuideHomeCard pilotGuide={pilotGuide} />}
 
       {gettingStarted && !gettingStarted.hidden_at && (
         <GettingStartedCard

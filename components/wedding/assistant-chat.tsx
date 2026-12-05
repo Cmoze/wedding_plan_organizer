@@ -15,6 +15,7 @@ import {
   type AssistantAction,
 } from "@/lib/ai/assistant-actions";
 import { createClient } from "@/lib/db/supabase/browser";
+import { OPEN_PIPER_EVENT } from "@/lib/pilot-guide-state";
 
 type ActionItem = {
   action: AssistantAction;
@@ -53,6 +54,14 @@ export function AssistantChat({ weddingId }: { weddingId: string }) {
   useEffect(() => {
     if (open) input.current?.focus();
   }, [open]);
+  useEffect(() => {
+    const onOpen = () => {
+      setOpen(true);
+      requestAnimationFrame(() => input.current?.focus());
+    };
+    window.addEventListener(OPEN_PIPER_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_PIPER_EVENT, onOpen);
+  }, []);
 
   async function send(text: string) {
     const question = text.trim();

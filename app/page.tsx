@@ -22,6 +22,9 @@ import { ACTIVE_WEDDING_COOKIE } from "@/lib/active-wedding";
 import { isPlatformAdmin } from "@/lib/admin";
 import { getCurrentUser } from "@/lib/db/auth";
 import { createClient } from "@/lib/db/supabase/server";
+import { weddingInboxAddress } from "@/lib/email/domains";
+import { hasPilotGuideAccess } from "@/lib/pilot-guide";
+import type { PilotGuideViewer } from "@/lib/pilot-guide-state";
 import { todayIn } from "@/lib/time-zone";
 import { viewerTimeZone } from "@/lib/time-zone-server";
 import {
@@ -100,6 +103,20 @@ async function SectionWorkspace({
   const gettingStarted = realMe
     ? await getGettingStarted(db, wedding.id, user.id)
     : null;
+  const pilotGuide: PilotGuideViewer | null = hasPilotGuideAccess({
+    email: user.email,
+    wedding,
+  })
+    ? {
+        weddingId: wedding.id,
+        userId: user.id,
+        role: me.role,
+        inboxAddress:
+          me.role === "couple" || me.role === "planner"
+            ? weddingInboxAddress(wedding.email_slug)
+            : null,
+      }
+    : null;
   const timeZone = await viewerTimeZone();
   const ctx: WeddingContext = {
     db,
@@ -112,7 +129,7 @@ async function SectionWorkspace({
   };
 
   const content: Partial<Record<Section, ReactNode>> = {
-    home: <HomeSection ctx={ctx} />,
+    home: <HomeSection ctx={ctx} pilotGuide={pilotGuide} />,
     tasks: <ChecklistSection ctx={ctx} show={param("show")} />,
     calendar: (
       <CalendarSection
@@ -138,6 +155,7 @@ async function SectionWorkspace({
     <WorkspaceShell
       activeSection={activeSection}
       tour={gettingStarted !== null}
+      pilotGuide={pilotGuide}
       account={{
         weddingTitle: weddingTitle(wedding),
         weddingDate: wedding.wedding_date,
