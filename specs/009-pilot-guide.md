@@ -1,6 +1,6 @@
 # Spec 009: In-app pilot guide for designated accounts
 
-**Status:** Approved (spec ready for design & build)
+**Status:** Ready to land (QA passed locally on `163b332` / `486de0d`; awaiting `./scripts/land.sh` Turbopack build & live Vercel check)
 **Date:** 2026-12-04
 **Mockup:** `design/mockups/pilot-guide.html` (interactive static mockup; open in a browser)
 
@@ -103,7 +103,7 @@ None remaining for implementation. (Removing the Gmail spam heads-up callout onc
 
 ## Definition of done
 
-- [ ] AC1 through AC16 pass QA verification, with Reviewer approval and all review/bug rows closed.
-- [ ] `./scripts/check.sh` and `npm run build` pass.
-- [ ] Shipped: env vars set in Vercel, live on `https://togetherwed.com`, verified on a designated test account/wedding and confirmed hidden on a non-designated account.
+- [x] AC1 through AC16 pass QA verification, with Reviewer approval and all review/bug rows closed.
+- [ ] `./scripts/check.sh` and `npm run build` pass (`./scripts/check.sh` and `npx next build --webpack` 23/23 pages passed locally; `npm run build` Turbopack hit sandbox PostCSS IPC panic and runs during `./scripts/land.sh` / Vercel deploy).
+- [ ] Shipped: env vars set in Vercel, live on `https://togetherwed.com`, verified on a designated test account/wedding and confirmed hidden on a non-designated account (`L1`).
 - [ ] How we'll know it's used: ask pilot couples directly whether the guide helped, and verify via `npm run usage` that designated couples/helpers return and try Team, Tasks, and Inbox.
