@@ -52,6 +52,9 @@ const DEFAULT_PROGRESS: PilotGuideProgress = {
   homeCardHidden: false,
 };
 
+// In-memory fallback used only when browser `localStorage` is unavailable or throws.
+const memoryFallback = new Map<string, PilotGuideProgress>();
+
 const COUPLE_ITEM_IDS = ["c1", "c2", "c3", "c4", "c5"] as const;
 const HELPER_ITEM_IDS = ["h1", "h2", "h3"] as const;
 
@@ -200,32 +203,38 @@ export function pilotGuideChecklistItems(
   ];
 }
 
+export function sanitizePilotGuideProgress(
+  value: unknown,
+  validIds: readonly string[],
+): PilotGuideProgress {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return DEFAULT_PROGRESS;
+  }
+  const obj = value as { checked?: unknown; homeCardHidden?: unknown };
+  const validSet = new Set(validIds);
+  const seen = new Set<string>();
+  const checked: string[] = [];
+  if (Array.isArray(obj.checked)) {
+    for (const item of obj.checked) {
+      if (typeof item === "string" && validSet.has(item) && !seen.has(item)) {
+        seen.add(item);
+        checked.push(item);
+      }
+    }
+  }
+  return {
+    checked,
+    homeCardHidden: obj.homeCardHidden === true,
+  };
+}
+
 export function parsePilotGuideProgress(
   raw: string | null,
   validIds: readonly string[],
 ): PilotGuideProgress {
   if (!raw) return DEFAULT_PROGRESS;
   try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-      return DEFAULT_PROGRESS;
-    }
-    const obj = parsed as { checked?: unknown; homeCardHidden?: unknown };
-    const validSet = new Set(validIds);
-    const seen = new Set<string>();
-    const checked: string[] = [];
-    if (Array.isArray(obj.checked)) {
-      for (const item of obj.checked) {
-        if (typeof item === "string" && validSet.has(item) && !seen.has(item)) {
-          seen.add(item);
-          checked.push(item);
-        }
-      }
-    }
-    return {
-      checked,
-      homeCardHidden: obj.homeCardHidden === true,
-    };
+    return sanitizePilotGuideProgress(JSON.parse(raw), validIds);
   } catch {
     return DEFAULT_PROGRESS;
   }
@@ -238,6 +247,7 @@ export function readPilotGuideProgress(
   storage?: Pick<Storage, "getItem"> | null,
 ): PilotGuideProgress {
   const validIds = pilotGuideItemIdsForRole(role);
+  const key = pilotGuideStorageKey(weddingId, userId);
   try {
     const store =
       storage !== undefined
@@ -245,13 +255,16 @@ export function readPilotGuideProgress(
         : typeof window !== "undefined"
           ? window.localStorage
           : null;
-    if (!store) return DEFAULT_PROGRESS;
-    return parsePilotGuideProgress(
-      store.getItem(pilotGuideStorageKey(weddingId, userId)),
-      validIds,
-    );
+    if (!store) {
+      return storage === undefined
+        ? sanitizePilotGuideProgress(memoryFallback.get(key), validIds)
+        : DEFAULT_PROGRESS;
+    }
+    return parsePilotGuideProgress(store.getItem(key), validIds);
   } catch {
-    return DEFAULT_PROGRESS;
+    return storage === undefined
+      ? sanitizePilotGuideProgress(memoryFallback.get(key), validIds)
+      : DEFAULT_PROGRESS;
   }
 }
 
@@ -261,6 +274,8 @@ export function writePilotGuideProgress(
   progress: PilotGuideProgress,
   storage?: Pick<Storage, "setItem"> | null,
 ): void {
+  const key = pilotGuideStorageKey(weddingId, userId);
+  let persisted = false;
   try {
     const store =
       storage !== undefined
@@ -268,17 +283,20 @@ export function writePilotGuideProgress(
         : typeof window !== "undefined"
           ? window.localStorage
           : null;
-    store?.setItem(
-      pilotGuideStorageKey(weddingId, userId),
-      JSON.stringify(progress),
-    );
+    if (store) {
+      store.setItem(key, JSON.stringify(progress));
+      persisted = true;
+    }
   } catch {
-    // Private windows or disabled storage: ignore write errors safely.
+    // Private windows or disabled storage: fall back to session memory below.
+  }
+  if (!persisted && storage === undefined) {
+    memoryFallback.set(key, progress);
   }
   if (typeof window !== "undefined") {
     window.dispatchEvent(
       new CustomEvent(PILOT_GUIDE_CHANGE_EVENT, {
-        detail: { weddingId, userId },
+        detail: { weddingId, userId, progress },
       }),
     );
   }

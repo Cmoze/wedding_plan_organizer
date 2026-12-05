@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  PILOT_GUIDE_CHANGE_EVENT,
   countPilotGuideDone,
   pilotGuideChecklistItems,
   pilotGuideDomainFromAddress,
@@ -10,11 +11,16 @@ import {
   pilotGuideStorageKey,
   parsePilotGuideProgress,
   readPilotGuideProgress,
+  sanitizePilotGuideProgress,
   togglePilotGuideItem,
   writePilotGuideProgress,
 } from "@/lib/pilot-guide-state";
 
 describe("pilot-guide-state (AC8–AC13, AC16)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   it("builds distinct localStorage keys per (weddingId, userId)", () => {
     const k1 = pilotGuideStorageKey("w1", "u1");
     const k2 = pilotGuideStorageKey("w1", "u2");
@@ -78,6 +84,41 @@ describe("pilot-guide-state (AC8–AC13, AC16)", () => {
         throwingStorage,
       ),
     ).not.toThrow();
+  });
+
+  it("preserves in-memory progress and emits detail.progress when window.localStorage throws (B1)", () => {
+    const dispatched: Array<{ type: string; detail: unknown }> = [];
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem() {
+          throw new Error("SecurityError");
+        },
+        setItem() {
+          throw new Error("QuotaExceededError");
+        },
+      },
+      dispatchEvent(event: CustomEvent) {
+        dispatched.push({ type: event.type, detail: event.detail });
+        return true;
+      },
+    });
+
+    const next = { checked: ["c1", "c3"], homeCardHidden: true };
+    writePilotGuideProgress("w-mem", "u-mem", next);
+
+    expect(dispatched).toEqual([
+      {
+        type: PILOT_GUIDE_CHANGE_EVENT,
+        detail: { weddingId: "w-mem", userId: "u-mem", progress: next },
+      },
+    ]);
+    expect(readPilotGuideProgress("w-mem", "u-mem", "couple")).toEqual(next);
+    expect(
+      sanitizePilotGuideProgress(
+        { checked: ["c1", "bogus", "c1"], homeCardHidden: "yes" },
+        pilotGuideItemIdsForRole("couple"),
+      ),
+    ).toEqual({ checked: ["c1"], homeCardHidden: false });
   });
 
   it("isolates persisted state across weddings and users via storage", () => {

@@ -26,6 +26,7 @@ import {
   pilotGuideItemIdsForRole,
   pilotGuideStorageKey,
   readPilotGuideProgress,
+  sanitizePilotGuideProgress,
   togglePilotGuideItem,
   writePilotGuideProgress,
   type PilotGuideProgress,
@@ -60,13 +61,27 @@ function usePilotGuideProgress(
     const expectedKey = pilotGuideStorageKey(weddingId, userId);
     const onCustomChange = (event: Event) => {
       const detail = (
-        event as CustomEvent<{ weddingId?: string; userId?: string }>
+        event as CustomEvent<{
+          weddingId?: string;
+          userId?: string;
+          progress?: unknown;
+        }>
       ).detail;
-      if (
-        !detail ||
-        (detail.weddingId === weddingId && detail.userId === userId)
-      ) {
+      if (!detail) {
         refresh();
+        return;
+      }
+      if (detail.weddingId === weddingId && detail.userId === userId) {
+        if (detail.progress !== undefined) {
+          const next = sanitizePilotGuideProgress(
+            detail.progress,
+            pilotGuideItemIdsForRole(role),
+          );
+          progressRef.current = next;
+          setProgress(next);
+        } else {
+          refresh();
+        }
       }
     };
     const onStorage = (event: StorageEvent) => {
