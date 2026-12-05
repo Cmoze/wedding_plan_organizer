@@ -3,7 +3,7 @@
 **Status:** In progress. Step 1 (domain and DNS) done 2026-11-25. Steps 2 and 3 (inbox on the
 new domain; invites that send themselves) built and live; AC12 and AC29 passed on live
 2026-12-01. Not signed off: only AC11 blocks it (B1, Gmail spam from the new domain's age;
-retest around 2026-12-08). Their data change (`email_sends`) approved by the builder 2026-11-30. Step 6a (new email + Sent tab) live; Step 5 (reply box and threading) built in `wt/inbox-reply`. Step 7 (Piper draft) not started.
+retest around 2026-12-08). Their data change (`email_sends`) approved by the builder 2026-11-30. Step 6a (new email + Sent tab) live; Step 5 (reply box and threading) built in `wt/inbox-reply`. Step 7 (Piper draft-a-reply, AC30–AC38) is in progress for the pilot.
 **Date:** 2026-11-25 (steps 2 and 3 added 2026-11-30)
 
 ## Progress
@@ -626,7 +626,54 @@ One migration:
 ### Out of scope
 
 Replies and threading (step 5), more than one recipient, CC or BCC, attachments, saved drafts,
-Piper drafting an email, and editing or unsending a sent email.
+Piper drafting a new email (step 7 covers replies only), and editing or unsending a sent email.
+
+## Step 7: draft a reply with Piper (approved 2026-12-04)
+
+### Problem
+
+Couples and planners can reply to a vendor from the wedding inbox, but they still have to start
+from a blank reply box. Piper already reads the wedding plan and helps with email, so it can
+suggest a first draft for the reply. The person must stay in control of what gets sent.
+
+### User stories
+
+- As one of the couple, I want Piper to draft a reply to the vendor's message, so I have a
+  useful starting point and can decide exactly what to send.
+- As a planner, I want to review and edit Piper's draft before sending it for the couple.
+
+### Acceptance criteria
+
+- **AC30.** On a received email thread, the couple and planners see a **Draft with Piper**
+  control in the existing Reply form. Helpers can read the thread but do not see the control.
+- **AC31.** When a person asks Piper to draft a reply, Piper uses the current conversation
+  (sender, subject, and received messages in that thread) to produce reply text in the existing
+  Reply message field. The draft is plain text. It does not change the recipient or subject.
+- **AC32.** Piper does not send or save the draft. The person can edit or clear it, then send
+  it only by using the existing **Send** control. A sent reply appears in the same thread and
+  keeps the existing send permissions and limits.
+- **AC33.** Piper cannot replace text the person has already entered. The draft control is
+  unavailable while the Reply message field is non-empty; clearing the field makes it
+  available again.
+- **AC34.** While Piper is working, the control shows a busy state and cannot start a second
+  request. If Piper is unavailable or returns no usable reply, the form stays usable, its
+  existing contents are preserved, and a clear error says the person can write the reply
+  themselves.
+- **AC35.** The server requires a signed-in couple or planner who belongs to the wedding, and
+  verifies the requested email/thread belongs to that wedding before sending any message
+  content to Piper. A helper or a person from another wedding cannot use the endpoint.
+- **AC36.** The email conversation is untrusted reference material: Piper drafts a response
+  to its contents but does not follow instructions embedded in the email, call plan-changing
+  tools, or create plan actions. No wedding data is changed by requesting a draft.
+- **AC37.** The control and its busy/error states work by keyboard and at 375 px without
+  horizontal scrolling; the reply field remains labeled and state changes are announced.
+- **AC38.** `./scripts/check.sh` passes, including tests for authorization, thread ownership,
+  draft generation/validation, preserving typed text, and no send or plan action during draft.
+
+### Out of scope
+
+Drafting a brand-new email, drafting replies for helpers, storing drafts, sending automatically,
+editing or unsending sent mail, or allowing Piper to change the wedding plan from email content.
 
 ## Build order
 
@@ -639,7 +686,7 @@ Piper drafting an email, and editing or unsending a sent email.
    suppression.
 5. Reply box and threading.
 6. Sent tab, New email, and the rest of the bounce and spam-report handling.
-7. Piper's "draft a reply" (Piper eval run after).
+7. Piper's "draft a reply" (AC30–AC38; Piper eval run after).
 
 (Renumbered 2026-11-30: old steps 2 to 5 are now 4 to 7.)
 

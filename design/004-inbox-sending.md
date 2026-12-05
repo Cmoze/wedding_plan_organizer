@@ -648,6 +648,109 @@ least 8 px between buttons (`gap-2`).
 1. **A new invite to an address that bounced before (AC23):** refused before saving, like a
    bad address, so nothing is left in Waiting to join. **PM: yes**, now written into AC23. The
    keep-the-invite rule covers failed sends and the cap, not an address we know doesn't work.
+
+## 7. Draft a reply with Piper
+
+This section covers Step 7 (AC30–AC37). It adds a drafting control to the existing Reply
+composer on a received email thread. It does not change the thread, recipient, subject, send
+flow, or plan.
+
+### 7.1 User flow
+
+1. A couple member or planner opens a received email thread and taps **Reply**. The existing
+   reply composer opens with its current recipient and subject.
+2. With the **Message** field empty, they tap **Draft with Piper**. The button changes to
+   **Piper is drafting...** while the request runs. The message field remains editable.
+3. If Piper returns a usable reply and the field is still empty, Piper's plain-text draft
+   appears in **Message**. The recipient and subject stay as they were. The person reviews,
+   edits, or clears it, then chooses **Send** themselves.
+4. If the person starts typing while Piper works, their text stays in the field and Piper's
+   response is discarded. The person can finish their own reply or clear the field and ask
+   again.
+5. If Piper is unavailable or returns no usable text, the field stays as it was and a message
+   says they can write the reply themselves. They can keep typing or retry while the field is
+   empty.
+6. A helper can read the same thread but does not see **Draft with Piper**. The existing
+   reply permissions stay in effect.
+
+### 7.2 Screen layout
+
+Reuse `ReplyForm` and the existing `EmailComposer` in `components/wedding/new-email-form.tsx`.
+Keep the existing order and controls:
+
+```text
+Reply
+It goes out from Maya & Jordan at your wedding address, so their reply lands here for everyone helping you.
+
+To             [vendor@example.com]
+Subject        [Re: Menu tasting]
+Message        [label]
+               [✨ Draft with Piper]  (couple / planner; only while Message is empty)
+               [reply text area]
+               [error or status message]
+               [Send] [Cancel]
+```
+
+Place the draft button between the **Message** label and text area, so it clearly acts on that
+field. Keep **Send** and **Cancel** in their current location and preserve the current form's
+submit behavior. The button uses the existing `secondaryButtonClass`; use the installed
+Lucide `Sparkles` icon with `aria-hidden="true"`. Do not introduce a new panel or a second
+composer.
+
+### 7.3 States
+
+| State | Appearance and behavior |
+|---|---|
+| Empty message | Show **Draft with Piper**. The message field remains available for typing. |
+| User text present | Keep the draft button visible but disabled. Show the helper copy “Clear your reply to ask Piper for a draft.” Piper cannot replace any text. Clearing the field makes the button available again. |
+| Drafting | Button reads **Piper is drafting...**, is disabled, and exposes `aria-busy="true"`. Keep the message field editable. Do not start another request. |
+| Draft ready | Put the plain-text reply in the message field only if it is still empty. Keep To, Subject, Send, and Cancel unchanged. Announce “Draft added to your reply.” |
+| User typed while drafting | Preserve their text and discard Piper's response. Announce “Your reply stayed as you wrote it.” The draft button remains unavailable while text is present. |
+| Error or empty response | Keep the field's current contents, keep the form usable, and show “Piper couldn't draft a reply. You can write it yourself.” If the field is empty, allow another attempt. |
+| Cancel or close | Keep the existing composer cancel behavior. No draft is sent or saved. |
+| Helper view | No draft control or Piper-specific error/status; read-only thread behavior stays as is. |
+
+### 7.4 Exact copy
+
+| Element | Text |
+|---|---|
+| Draft control | **Draft with Piper** |
+| Busy label | **Piper is drafting...** |
+| Typed-text helper | Clear your reply to ask Piper for a draft. |
+| Successful draft announcement | Draft added to your reply. |
+| Text-preserved announcement | Your reply stayed as you wrote it. |
+| Failure, including no usable reply | Piper couldn't draft a reply. You can write it yourself. |
+
+Do not add copy suggesting the draft has been sent, saved, or added to the wedding plan.
+
+### 7.5 Accessibility and phone width
+
+- Keep the existing **To**, **Subject**, and **Message** labels associated with their fields.
+- The draft button is a native `type="button"`; its accessible name is **Draft with Piper** or
+  its visible busy label. The icon is decorative. It never submits the form.
+- Place the control in natural keyboard order immediately before the message text area. When
+  drafting completes, keep focus where the person left it; announce the result through a
+  polite live region. Put failure copy in an alert region. Do not move focus into the text area
+  or away from typed text.
+- Use the existing 48 px secondary button target. Preserve visible focus styling. Busy state
+  is conveyed by the text and disabled state, not color alone.
+- At 375 px, the button can use the full line and wrap naturally above the text area. Keep
+  `min-w-0` on flex children and allow text to wrap; no horizontal scrolling. The textarea
+  remains the full available width.
+
+### 7.6 AC map
+
+| AC | Where in this design |
+|---|---|
+| AC30 | 7.1 and 7.2: editor sees the control in the existing Reply form; helper does not. |
+| AC31 | 7.1 and 7.2: draft goes into Message only; To and Subject remain unchanged. |
+| AC32 | 7.1 and 7.3: person edits or clears the text and uses the existing Send button; draft is never sent or saved by Piper. |
+| AC33 | 7.1, 7.3 and 7.4: control is unavailable for non-empty text; clearing makes it available. |
+| AC34 | 7.3 and 7.4: busy state prevents another request; errors preserve content and let the person write. |
+| AC35 | Server-side authorization and thread ownership are covered by the spec and QA plan. |
+| AC36 | The server treats the email as untrusted context and does not call plan actions; covered by the spec and QA plan. |
+| AC37 | 7.5: keyboard order, live announcements, labels, focus and 375 px behavior. |
+| AC38 | Automated checks are in the QA test plan; this design does not alter sending or plan data. |
 2. **Inviting an address that already has a pending invite:** today that makes a second row,
    and now a second email that counts toward the cap. **PM: leave it as it is**; it's in the
    spec's Out of scope for steps 2 and 3, and flagged to the main session as a possible later

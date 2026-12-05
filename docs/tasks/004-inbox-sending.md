@@ -8,11 +8,11 @@ plan: `docs/qa/004-inbox-sending.md`.
 
 | Role | Agent ID |
 |------|----------|
-| pm | a2e86f482f9bb8798 |
-| designer | a70fa0356d62081d9 |
-| developer | afe7830926166b9b6 |
-| reviewer | ade255a61057020e8 |
-| qa | abf84fb485c2459e3 |
+| pm | /root/pm |
+| designer | /root/designer |
+| developer | |
+| reviewer | |
+| qa | /root/qa |
 
 ## Tasks
 
@@ -28,6 +28,12 @@ plan: `docs/qa/004-inbox-sending.md`.
 | T8 | work | Review slice 3 (T5) | reviewer | done | Approved at c670984 (305e010, bbbb7a1, 5b2aed3), rechecked at 61b42c1; check.sh passes. R6 and R7 closed. Browser checks (375 px, the lesson run) are QA's, after the migration is applied |
 | T9 | work | Test run against the test plan, every AC pass or fail, on the reviewed build | qa | doing | 28 of 29 ACs pass (live checks on cfa0803, incl. AC12 both paths and AC29). Open: **AC11** only (B1; E7b retest in a fresh Gmail inbox around 2026-12-08, or the human accepts) |
 | T10 | work | PM sign-off | pm | blocked | Blocked on T9: every AC passes, tests green, no open R or B rows |
+| T11 | work | Step 7 design doc: Draft with Piper flow, access, busy/error states, exact copy, keyboard and 375 px behavior (AC30–AC37) | designer | done | Step 7 design added in section 7 of `design/004-inbox-sending.md`; includes AC30–AC37 map |
+| T12 | work | Step 7 test plan for every new criterion and email-content safety edge cases (AC30–AC38) | qa | done | Added P30–P38 criterion coverage plus X29–X33 untrusted/empty/stale/cross-thread/long-thread edge checks in `docs/qa/004-inbox-sending.md`; execution waits for reviewed build |
+| T13 | work | Build Piper draft-a-reply in the existing Reply form; authorized thread context only; content-only model call; no send/save/action; unit tests (AC30–AC38) | developer | todo | Use this feature worktree; no migration expected; do not change existing reply send behavior |
+| T14 | work | Review the Step 7 build against spec/design and security boundaries | reviewer | todo | Blocked on T13; review commit before QA runs |
+| T15 | work | Run Step 7 test plan against Reviewer-approved build and report pass/fail per AC | qa | todo | Blocked on T14; test execution |
+| T16 | work | PM sign-off for Step 7 | pm | blocked | Blocked on T15, green checks, every AC passing, and no open R/B rows |
 | R1 | review | Copy check ignores attachments: different emails with the same subject and body (often both empty) are dropped | developer | closed | Blocking. See R1 below. Still applies after slice 2 adds `message_id` (human, 2026-11-30): the content check stays as the fallback when Message-ID is missing. Fixed in c8e4f2d (fallback); d84838c matches Message-ID first. Closed 2026-11-30: rechecked, attachments compared by stored name, blank emails never copies, tests cover both |
 | R2 | review | 10-minute copy window is wider than two deliveries of one message need | developer | closed | Non-blocking. See R2 below. Fixed in c8e4f2d (2 minutes). Closed 2026-11-30 |
 | R3 | review | Invite links are built from the request's Host / X-Forwarded-Host, which the sender controls | developer | closed | Blocking. See R3 below. Fixed in e125d50: production uses VERCEL_PROJECT_PRODUCTION_URL, preview VERCEL_BRANCH_URL/VERCEL_URL, local only a localhost host; test with forged headers | Closed: rechecked, headers no longer used on Vercel |
