@@ -26,7 +26,7 @@ import {
   NEW_EMAIL_MESSAGES,
   SUBJECT_MAX,
 } from "@/lib/email/new-email";
-import { draftIntoEmptyMessage } from "@/lib/ai/draft-field";
+import { DraftRequestGuard } from "@/lib/ai/draft-field";
 
 type ComposerAction = (
   prev: NewEmailFormState,
@@ -90,11 +90,18 @@ function EmailComposer({
   const subjectRef = useRef<HTMLInputElement>(null);
   const messageRef = useRef<HTMLTextAreaElement>(null);
   const openRef = useRef<HTMLButtonElement>(null);
+  const draftGuard = useRef(new DraftRequestGuard());
   const messageId = useId();
 
   async function draftWithPiper() {
     const message = messageRef.current;
-    if (!draftEmailId || !message || message.value !== "" || drafting) return;
+    if (
+      !draftEmailId ||
+      !message ||
+      message.value !== "" ||
+      !draftGuard.current.start()
+    )
+      return;
 
     setDrafting(true);
     setDraftStatus("");
@@ -109,13 +116,17 @@ function EmailComposer({
       if (!response.ok || typeof data.reply !== "string" || !data.reply.trim())
         throw new Error("Piper couldn't draft a reply.");
 
-      const result = draftIntoEmptyMessage(
+      const result = draftGuard.current.apply(
         messageRef.current?.value ?? "",
         data.reply,
       );
       if (!result.added) {
         setMessageValue(result.value);
-        setDraftStatus("Your reply stayed as you wrote it.");
+        setDraftStatus(
+          result.value === "" && draftGuard.current.inputChanged()
+            ? "Your reply changed while Piper was working."
+            : "Your reply stayed as you wrote it.",
+        );
         return;
       }
       message.value = result.value;
@@ -124,6 +135,7 @@ function EmailComposer({
     } catch {
       setDraftError("Piper couldn't draft a reply. You can write it yourself.");
     } finally {
+      draftGuard.current.finish();
       setDrafting(false);
     }
   }
@@ -244,7 +256,10 @@ function EmailComposer({
           rows={8}
           maxLength={MESSAGE_MAX}
           value={messageValue}
-          onChange={(event) => setMessageValue(event.target.value)}
+          onChange={(event) => {
+            draftGuard.current.noteInputChange();
+            setMessageValue(event.target.value);
+          }}
           aria-invalid={invalid("message")}
           className={`${inputClass} py-3 leading-relaxed`}
         />

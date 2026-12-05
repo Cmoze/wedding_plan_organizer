@@ -10,8 +10,15 @@ const getEmailThread = vi.fn();
 vi.mock("@/lib/db/emails", () => ({ getEmail, getEmailThread }));
 const checkAiAccess = vi.fn();
 vi.mock("@/lib/ai/http", () => ({
-  aiErrorResponse: (error: unknown) =>
-    Response.json({ error: String(error) }, { status: 500 }),
+  aiErrorResponse: (error: unknown) => {
+    const code = (error as { code?: string }).code;
+    return Response.json(
+      { error: String(error), code },
+      {
+        status: code === "unavailable" ? 503 : 500,
+      },
+    );
+  },
   checkAiAccess,
   jsonError: (status: number, error: string, code?: string) =>
     Response.json({ error, code }, { status }),
@@ -108,6 +115,26 @@ describe("POST /api/ai/email-draft", () => {
     draftEmailReply.mockResolvedValueOnce(null);
     const response = await POST(request());
     expect(response.status).toBe(502);
+    expect(draftEmailReply).toHaveBeenCalledOnce();
+  });
+
+  it("reports unavailable when Piper is not configured and skips generation", async () => {
+    isAiConfigured.mockReturnValueOnce(false);
+    const response = await POST(request());
+    expect(response.status).toBe(503);
+    expect(draftEmailReply).not.toHaveBeenCalled();
+  });
+
+  it("maps a model outage to a recoverable unavailable response", async () => {
+    draftEmailReply.mockImplementationOnce(() => {
+      const error = new Error("Piper is unavailable") as Error & {
+        code: string;
+      };
+      error.code = "unavailable";
+      throw error;
+    });
+    const response = await POST(request());
+    expect(response.status).toBe(503);
     expect(draftEmailReply).toHaveBeenCalledOnce();
   });
 });
