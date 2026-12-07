@@ -18,6 +18,11 @@
 - **Checked on the live site (2026-11-30, builder's account, Maya & Jordan):** loading Tasks,
   then clicking Guests, made one visit with 2 page views and both sections, America/Denver, no
   console errors. A full load counts once in production, as expected.
+- **Live check (2026-12-07, `https://togetherwed.com`, `main` `c9f89d6`, test wedding "Test Kim &
+  Test Lee", couple role):** opening Home, then Tasks by an in-app link, made one visit with 2 page
+  views and sections `home`, `tasks`, America/Denver; the report went from 2 visits / 16 pages to
+  3 / 18; no console errors: **pass**. Came back on a later day: **pass** from real data (the first
+  pilot couple's sign-up 2026-12-05 and a visit 2026-12-07), not simulated.
 - **Report:** `npm run usage` already lists 10 non-internal people (Sprint 4–5 testers and
   hackathon weddings) at 0 visits. Use `--since <pilot start>` to see only pilot sign-ups.
 
@@ -70,7 +75,8 @@ Sprint 6 plan's "sign in again at a different time" was trying to measure.
 - [x] Page loads are no slower: the page doesn't wait for the write.
 - [x] `npm run usage` shows visits (checked with `--all`: demo helper locally, builder's account
       on the live site).
-- [ ] Shipped before the first pilot couple signs up, so every pilot visit is counted.
+- [x] Shipped before the first pilot couple signs up, so every pilot visit is counted. *(Live
+      2026-11-30; first pilot couple signed up 2026-12-05 and their first visit is recorded.)*
 - [ ] How we'll know it's used: the builder runs `npm run usage` at the end of each pilot day.
 
 ## Open questions

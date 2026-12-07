@@ -1,6 +1,6 @@
 # Spec 008: Email notifications
 
-**Status:** Built on `wt/email-notifications` (migration pushed to dev; awaiting `CRON_SECRET` in Vercel & push to `main`)
+**Status:** Shipped 2026-12-02 (`9204416`); live-checked 2026-12-07. Sign-in follow-up shipped 2026-12-07 (`00d22f5`).
 **Date:** 2026-12-02
 
 ## Problem
@@ -67,7 +67,7 @@ Plain, personal-looking emails sent via Resend from `"Together" <noreply@mail.to
 - [x] Clicking the unsubscribe link or toggling off on Team sets `email_notifications = false` and stops further action & digest emails for that member in that wedding.
 - [x] A helper/member cannot change their own `role` or `last_digest_sent_at` (`npm run test:db`).
 - [x] `./scripts/check.sh`, `npm run test:db`, and `npm run build` pass, with unit tests for templates, digest filtering, cooldown, and signed unsubscribe tokens.
-- [ ] Shipped: live on `https://togetherwed.com` (with `CRON_SECRET` set in Vercel) and verified end-to-end with a live task-assignment email, digest run, and unsubscribe link.
+- [x] Shipped: live on `https://togetherwed.com` (with `CRON_SECRET` set in Vercel) and verified end-to-end with a live task-assignment email, digest run, and unsubscribe link. *(2026-12-07 live check below; the digest run is confirmed from the database, not an inbox.)*
 - [ ] How we'll know it's used: pilot couples and helpers return to Together via notification links (`npm run usage`).
 
 ## Progress
@@ -75,6 +75,26 @@ Plain, personal-looking emails sent via Resend from `"Together" <noreply@mail.to
 - 2026-12-02: Schema migration `20261202180000_email_notifications.sql` pushed to dev Supabase and `lib/db/types.ts` regenerated.
 - 2026-12-02: Implemented action notifications (`notifyTaskAssigned`, `notifyMemberJoined`), Friday couple-only weekly digest cron (`GET /api/cron/weekly-digest`, `0 15 * * 5`), Team toggle (`EmailNotificationsToggle`), and signed one-click `/notifications/unsubscribe`.
 - 2026-12-02: Verified `./scripts/check.sh` (38 test files / 281 tests passed; 2 DB/eval files skipped), `npm run test:db` (48/48 passed), and `npm run build` (passed).
+
+- **Live check (2026-12-07, `https://togetherwed.com`, `main` `c9f89d6`, then `00d22f5` for the
+  last row):** test wedding "Test Kim & Test Lee", signed in as its couple (builder's `+invite1`);
+  the planner is the builder's `+couple2`.
+  - Team shows the **Email notifications** card, "On", with **Turn off**: **pass**.
+  - Assigning a new to-do to the planner emailed `+couple2`; it arrived in the Gmail inbox, not
+    spam: **pass**.
+  - Assigning a to-do to yourself sent nothing to `+invite1`: **pass**.
+  - The email's **Turn off email notifications** link, clicked signed out, set the planner's
+    `email_notifications` to false: **pass**.
+  - Friday digest: the cron ran on 2026-12-04 (15:29 UTC) and set `last_digest_sent_at` on
+    `couple` members only, skipping the Test weddings: **pass** (database evidence; no digest
+    inbox checked).
+  - The email's Tasks link, opened signed out: landed on Home after logging in: **fail** on
+    `c9f89d6`; fixed in `00d22f5` (follow-up below) and rechecked live: login, then Tasks:
+    **pass**.
+  - Joined-the-wedding email: **not checked** (needs an invite accepted).
+  - **Test data to clean up (don't delete without the builder):** two to-dos "Live check 008
+    (assign to bob)" and "Live check 008 (assign to me)" in Test Kim & Test Lee; the planner's
+    notifications there are now off (turn back on from Team as that account if needed).
 
 ### Follow-up: email links keep their destination through sign-in (2026-12-07)
 
