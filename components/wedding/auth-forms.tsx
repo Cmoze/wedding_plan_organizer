@@ -75,7 +75,8 @@ function InviteNote({ joining }: { joining?: string }) {
 export function LoginForm({
   invite,
   joining,
-}: { invite?: string; joining?: string } = {}) {
+  next,
+}: { invite?: string; joining?: string; next?: string } = {}) {
   const [state, action, pending] = useActionState<FormState, FormData>(
     signInAction,
     {},
@@ -84,6 +85,7 @@ export function LoginForm({
     <form action={action} className="space-y-5">
       <InviteNote joining={joining} />
       {invite && <input type="hidden" name="invite" value={invite} />}
+      {next && <input type="hidden" name="next" value={next} />}
       <Field label="Email">
         <input
           name="email"

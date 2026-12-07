@@ -76,6 +76,24 @@ Plain, personal-looking emails sent via Resend from `"Together" <noreply@mail.to
 - 2026-12-02: Implemented action notifications (`notifyTaskAssigned`, `notifyMemberJoined`), Friday couple-only weekly digest cron (`GET /api/cron/weekly-digest`, `0 15 * * 5`), Team toggle (`EmailNotificationsToggle`), and signed one-click `/notifications/unsubscribe`.
 - 2026-12-02: Verified `./scripts/check.sh` (38 test files / 281 tests passed; 2 DB/eval files skipped), `npm run test:db` (48/48 passed), and `npm run build` (passed).
 
+### Follow-up: email links keep their destination through sign-in (2026-12-07)
+
+Found in the 2026-12-07 live check: a signed-out person who clicks "Open Tasks" in an assignment
+email sees the public landing page, and after logging in lands on Home, not Tasks.
+
+- A signed-out visit to a workspace link (`/?section=...`) or any other signed-in page goes to
+  `/login?next=<that path>`; plain `/` still shows the landing page.
+- After logging in, the person goes to `next` (only a same-site path; anything else falls back
+  to Home). An invite link still wins over `next`.
+- Already signed in and opening `/login?next=...` goes straight to `next`.
+- **Rejected: signing people in from the email link.** Anyone the email is forwarded to would get
+  the whole account (guests, budget, inbox); sign-in links are single-use and expire within
+  hours, so a Friday digest read on Sunday would fail; and mail scanners that open links first
+  would use them up.
+- **Done when:** unit tests cover the redirect helper (safe paths, open-redirect attempts,
+  plain `/`), `./scripts/check.sh` passes, and on the live site a signed-out click on the email's
+  Tasks link reaches Tasks after logging in.
+
 ## Ready to confirm
 
 - [x] OK to write and push the migration (`members.email_notifications`, `members.last_digest_sent_at`, and `set_email_notifications` RPC) and add `CRON_SECRET` to `.env.example` + Vercel? *(Approved 2026-12-02; migration pushed; add `CRON_SECRET` in Vercel before or alongside deploy.)*

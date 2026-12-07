@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { afterLoginPath, loginPathFor } from "@/lib/auth-redirect";
 import { updateSession } from "@/lib/db/supabase/proxy";
 
 // API routes answer 401 themselves instead of redirecting.
@@ -24,18 +25,23 @@ const matches = (pathname: string, paths: string[]) =>
 
 export async function proxy(request: NextRequest) {
   const { response, userId } = await updateSession(request);
-  const { pathname } = request.nextUrl;
+  const { pathname, search, searchParams } = request.nextUrl;
 
   let target: string | null = null;
+  // A workspace link (e.g. "Open Tasks" in an email) sends a signed-out visitor to log in
+  // and back, instead of the landing page.
+  const workspaceLink = pathname === "/" && searchParams.has("section");
   if (
     !userId &&
-    !PUBLIC_EXACT.includes(pathname) &&
-    !matches(pathname, PUBLIC_PATHS)
+    (workspaceLink ||
+      (!PUBLIC_EXACT.includes(pathname) && !matches(pathname, PUBLIC_PATHS)))
   )
-    target = "/login";
+    target = loginPathFor(pathname, search);
   if (userId && matches(pathname, AUTH_PAGES)) {
-    const invite = request.nextUrl.searchParams.get("invite");
-    target = invite ? `/invite/${encodeURIComponent(invite)}` : "/";
+    const invite = searchParams.get("invite");
+    target = invite
+      ? `/invite/${encodeURIComponent(invite)}`
+      : afterLoginPath(searchParams.get("next"));
   }
   if (!target) return response;
 

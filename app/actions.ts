@@ -5,6 +5,7 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { webLink } from "@/components/wedding/format";
 import { hasCouple } from "@/components/wedding/roles";
+import { afterLoginPath } from "@/lib/auth-redirect";
 import { ACTIVE_WEDDING_COOKIE } from "@/lib/active-wedding";
 import {
   getCurrentUser,
@@ -181,7 +182,7 @@ export async function signInAction(
     return { error: friendly(e) };
   }
   forgetCachedPages();
-  redirect(invitePath(form) ?? "/");
+  redirect(invitePath(form) ?? afterLoginPath(text(form, "next")));
 }
 
 export async function signUpAction(

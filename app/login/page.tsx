@@ -24,5 +24,12 @@ export default function LoginPage({
 
 async function InviteLogin({ searchParams }: { searchParams: SearchParams }) {
   const { invite, joining } = await inviteFromSearch(searchParams);
-  return <LoginForm invite={invite} joining={joining} />;
+  const { next } = await searchParams;
+  return (
+    <LoginForm
+      invite={invite}
+      joining={joining}
+      next={typeof next === "string" ? next : undefined}
+    />
+  );
 }
