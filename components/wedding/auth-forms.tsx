@@ -243,7 +243,7 @@ export function ResetPasswordForm({ invite }: { invite?: string } = {}) {
 }
 
 /** `today` (`YYYY-MM-DD`, viewer's zone) is the earliest wedding date offered. */
-export function NewWeddingForm({ today }: { today: string }) {
+export function NewWeddingForm({ today }: { today?: string } = {}) {
   const [state, action, pending] = useActionState<FormState, FormData>(
     createWeddingAction,
     {},
