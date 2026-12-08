@@ -242,7 +242,8 @@ export function ResetPasswordForm({ invite }: { invite?: string } = {}) {
   );
 }
 
-export function NewWeddingForm() {
+/** `today` (`YYYY-MM-DD`, viewer's zone) is the earliest wedding date offered. */
+export function NewWeddingForm({ today }: { today: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(
     createWeddingAction,
     {},
@@ -282,7 +283,12 @@ export function NewWeddingForm() {
         label="Wedding date"
         hint="A guess is fine. You can leave it blank for now."
       >
-        <input name="weddingDate" type="date" className={inputClass} />
+        <input
+          name="weddingDate"
+          type="date"
+          min={today}
+          className={inputClass}
+        />
       </Field>
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Rough budget ($)">

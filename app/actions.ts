@@ -104,8 +104,10 @@ import {
   removeMember,
   setEmailNotifications,
   updateMember,
+  updateWedding,
   type MemberRole,
 } from "@/lib/db/weddings";
+import { checkWeddingDate } from "@/lib/wedding-date";
 
 // Every action runs as the signed-in user, so RLS decides what they may change.
 
@@ -326,6 +328,11 @@ export async function createWeddingAction(
   if (who === "partner2" && !partner2Name)
     return { error: "Enter Partner 2's name, or pick who you are." };
   if (who === "other" && !displayName) return { error: "Enter your name." };
+  const weddingDate = checkWeddingDate(
+    text(form, "weddingDate"),
+    todayIn(await viewerTimeZone()),
+  );
+  if ("error" in weddingDate) return { error: weddingDate.error };
   let weddingId: string;
   try {
     const wedding = await createWedding(db, {
@@ -333,7 +340,7 @@ export async function createWeddingAction(
       partner2Name,
       // Someone who isn't a partner joins as a planner and invites the couple (spec 002 row 6b).
       role: who === "other" ? "planner" : "couple",
-      weddingDate: text(form, "weddingDate"),
+      weddingDate: weddingDate.date ?? undefined,
       budgetTotal: money(form, "budgetTotal"),
       guestCountEstimate: money(form, "guestCount"),
       displayName,
@@ -347,6 +354,30 @@ export async function createWeddingAction(
   await rememberWedding(weddingId);
   forgetCachedPages();
   return { redirectTo: `/new-wedding/checklist?wedding=${weddingId}` };
+}
+
+/** Couple/planner (RLS). Changes or clears the wedding date from Home (spec 010). */
+export async function updateWeddingDateAction(
+  _prev: FormState,
+  form: FormData,
+): Promise<FormState> {
+  const db = await signedInDb();
+  const weddingDate = checkWeddingDate(
+    text(form, "weddingDate"),
+    todayIn(await viewerTimeZone()),
+  );
+  if ("error" in weddingDate) return { error: weddingDate.error };
+  try {
+    await updateWedding(db, required(form, "weddingId"), {
+      wedding_date: weddingDate.date,
+    });
+  } catch (e) {
+    return { error: friendly(e) };
+  }
+  // The header and Piper read the date too, so drop every cached page.
+  forgetCachedPages();
+  refresh();
+  return { message: "Saved" };
 }
 
 /**

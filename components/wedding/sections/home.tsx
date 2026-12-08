@@ -28,6 +28,7 @@ import {
 } from "@/lib/db/tasks";
 import type { WeddingContext } from "@/components/wedding/context";
 import { CouplePhoto } from "@/components/wedding/couple-photo";
+import { WeddingDate } from "@/components/wedding/wedding-date";
 import { WeeklySummaryCard } from "@/components/wedding/weekly-summary-card";
 import { getCouplePhotoUrl } from "@/lib/db/weddings";
 import { countGuests, getGuestList } from "@/lib/db/guests";
@@ -110,11 +111,12 @@ export async function HomeSection({
             <h1 className="font-heading max-w-3xl text-[clamp(1.5rem,8vw,2.25rem)] leading-tight tracking-[-0.025em] break-normal hyphens-none md:text-5xl lg:text-6xl">
               {weddingHeading(wedding)}
             </h1>
-            <p className="mt-3 text-base text-[#f3e8ec] sm:text-lg">
-              {wedding.wedding_date
-                ? formatDate(wedding.wedding_date)
-                : "Choose your wedding date when you’re ready"}
-            </p>
+            <WeddingDate
+              weddingId={wedding.id}
+              weddingDate={wedding.wedding_date}
+              today={today}
+              canEdit={ctx.canEdit}
+            />
             <Link
               href="/?section=tasks"
               className="mt-6 inline-flex min-h-12 items-center justify-center gap-2 rounded-full border border-white/35 px-5 text-sm font-bold text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
