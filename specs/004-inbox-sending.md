@@ -2,8 +2,8 @@
 
 **Status:** In progress. Step 1 (domain and DNS) done 2026-11-25. Steps 2 and 3 (inbox on the
 new domain; invites that send themselves) built and live; AC12 and AC29 passed on live
-2026-12-01. Not signed off: only AC11 blocks it (B1, Gmail spam from the new domain's age;
-retest around 2026-12-08). Their data change (`email_sends`) approved by the builder 2026-11-30. Step 6a (new email + Sent tab) live; Step 5 (reply box and threading) built in `wt/inbox-reply`. Step 7 (Piper draft-a-reply, AC30–AC38) is in progress for the pilot.
+2026-12-01. AC11 passed on live 2026-12-09 (Gmail Primary, SPF/DKIM/DMARC pass), so all 29
+ACs for steps 2 and 3 pass; awaiting PM sign-off. Their data change (`email_sends`) approved by the builder 2026-11-30. Step 6a (new email + Sent tab) live; Step 5 (reply box and threading) built in `wt/inbox-reply`. Step 7 (Piper draft-a-reply, AC30–AC38) is in progress for the pilot.
 **Date:** 2026-11-25 (steps 2 and 3 added 2026-11-30)
 
 ## Progress
@@ -63,7 +63,8 @@ inbox (+couple1)" and so on. The `resend.dev` addresses are Resend's test addres
   Invites to `delivered+ac29@resend.dev` (saved while paused) and `delivered@resend.dev`
   (sent), and their `email_sends` rows.
 - **Test accounts to delete:** (+couple1), (+couple2) and (+invite1).
-- **Keep until AC11 is settled (retest around 2026-12-08):** the `ctest-dtest` and
+- **AC11 settled 2026-12-09; these can go now (ask the builder first):** the two 2026-12-09
+  retest invites in `ctest-dtest` (+test2 and a school address), plus the `ctest-dtest` and
   `test-kim-test-lee` weddings, the (+couple2) and (+invite1) accounts, and everything listed
   under them. AC12 and AC29 passed on live 2026-12-01.
 - **Older, from spec 006:** the pending invite to an `email.com` address in "Pilot & Smith" is
@@ -532,6 +533,14 @@ Still open (2026-12-01):
   account that has never received Together mail, once the domain is older than 7 days.
   Meanwhile, pilot couples are told to check spam, or to use Copy link and text the invite.
   The PM's sign-off covers all 29 ACs, so it waits on AC11 passing at that retest.
+  **Retest result (2026-12-09, live, main session with the human): AC11 passes.** An invite
+  from "ctest & dtest" on https://togetherwed.com to the builder's test inbox (+test2) landed
+  in Gmail's **Primary** tab, not spam. "Show original": SPF pass, DKIM pass
+  (`d=mail.togetherwed.com`, `s=resend`, plus Amazon SES), DMARC pass (`p=NONE`). Caveat:
+  +test2 shares a mailbox with the earlier test inboxes, one of which was marked Not spam on
+  2026-12-01, so this isn't a fully fresh Gmail inbox. A second invite the same day went to a
+  Microsoft 365 (Outlook) school address: Resend shows it delivered; where it landed isn't
+  recorded yet. B1 closed.
 - **Settled 2026-12-01:** AC29 passed on live (QA's E14, an account in two test weddings), and
   AC12 passed on live (QA's E15, both a new sign-up and an existing account logging in). QA
   reports 28 of 29 ACs pass; details in `docs/qa/004-inbox-sending.md`. B1 (AC11) is the only
