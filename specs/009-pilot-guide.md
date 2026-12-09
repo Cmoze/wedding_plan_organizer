@@ -1,6 +1,8 @@
 # Spec 009: In-app pilot guide for designated accounts
 
-**Status:** Ready to land (QA passed locally on `163b332` / `486de0d`; awaiting `./scripts/land.sh` Turbopack build & live Vercel check)
+**Status:** Shipped 2026-12-04 (`b9444a6`). Turned on for both pilot weddings 2026-12-07
+(`PILOT_GUIDE_WEDDINGS` in Vercel Production). Not yet confirmed live from a pilot account, or
+that an unlisted wedding doesn't see it.
 **Date:** 2026-12-04
 **Mockup:** `design/mockups/pilot-guide.html` (interactive static mockup; open in a browser)
 

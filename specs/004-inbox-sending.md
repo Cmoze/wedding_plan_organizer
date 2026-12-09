@@ -1,9 +1,12 @@
 # Spec 004: Send and reply from the wedding inbox
 
-**Status:** In progress. Step 1 (domain and DNS) done 2026-11-25. Steps 2 and 3 (inbox on the
-new domain; invites that send themselves) built and live; AC12 and AC29 passed on live
-2026-12-01. AC11 passed on live 2026-12-09 (Gmail Primary, SPF/DKIM/DMARC pass), so all 29
-ACs for steps 2 and 3 pass; awaiting PM sign-off. Their data change (`email_sends`) approved by the builder 2026-11-30. Step 6a (new email + Sent tab) live; Step 5 (reply box and threading) built in `wt/inbox-reply`. Step 7 (Piper draft-a-reply, AC30–AC38) is in progress for the pilot.
+**Status:** Live on https://togetherwed.com; sign-off open. Step 1 (domain and DNS) done
+2026-11-25. Steps 2 and 3 (inbox on the new domain; invites that send themselves) live, all 29
+ACs pass (AC11 passed on live 2026-12-09: Gmail Primary, SPF/DKIM/DMARC pass); awaiting PM
+sign-off. Step 5 (reply box and threading) and Step 6a (new email + Sent tab) live. Step 7
+(Piper draft-a-reply, AC30–AC38) live since 2026-12-04; PM sign-off (T16) waits only on AC34
+(no direct test for malformed structured model output). Their data change (`email_sends`)
+approved by the builder 2026-11-30.
 **Date:** 2026-11-25 (steps 2 and 3 added 2026-11-30)
 
 ## Progress

@@ -1,6 +1,7 @@
 # Spec 007: Password reset
 
-**Status:** Built in worktree `wt/password-reset` (awaiting human email/live check and push OK)
+**Status:** Live on https://togetherwed.com since 2026-12-02 (`04980b9`). One live check left:
+a real reset email end to end; then Shipped.
 **Date:** 2026-12-02
 
 ## Progress

@@ -1,6 +1,7 @@
 # Spec 010: Change the wedding date
 
-**Status:** In progress
+**Status:** Shipped 2026-12-08 (`c4990e0`, `0b8dcc2`). Pilot couple 2 changed their own date
+from Home to a future date on 2026-12-08.
 **Date:** 2026-12-07
 
 ## Problem
@@ -45,5 +46,6 @@ lots of couples (venues, guesses that firm up), so this isn't a one-off.
 
 - [x] AC1–AC6 pass locally (2026-12-08: browser check on localhost as a helper and as an
       editor on the test wedding "Test Kim & Test Lee", date put back to 2027-01-30 after).
-- [ ] Shipped: live on https://togetherwed.com, and pilot couple 2's date is correct.
+- [x] Shipped: live on https://togetherwed.com, and pilot couple 2's date is correct (they
+      changed it themselves on 2026-12-08).
 - [ ] Pilot couple 2 confirms they could change it (or that it's right now).
