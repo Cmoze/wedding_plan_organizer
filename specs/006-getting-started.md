@@ -1,10 +1,8 @@
 # Spec 006: Guided first steps
 
-**Status:** In progress. Phase 1 built 2026-11-30 (commit 342cfd8). The Getting started card
-and 10-step Quick tour were observed on the live site at `https://togetherwed.com` on
-2026-12-02 (`main` `9204416`). The builder reports that first-use steps appeared after
-creating a new account and wedding earlier this week. Other acceptance criteria remain
-unchecked; see the live check below.
+**Status:** Phase 1 live and live-checked 2026-12-09: couple and helper lessons pass end to
+end. Two failures open (coach card overlaps the invite form on desktop; helper sees "Nothing's
+yours yet" right after checking off their only to-do). Phase 2 (inbox lesson) not built.
 **Date:** 2026-11-30
 
 ## Progress
@@ -68,12 +66,54 @@ unchecked; see the live check below.
   No browser console errors were captured and no tasks or invitations were changed.
   **Pass:** Stop navigation, unfinished lesson persistence after reload, and tour closing
   in place. This resolves the Stop failure above; other untested criteria remain open.
-- **Next (2026-12-02):** complete the remaining helper/couple,
-  responsive, cross-device and Lessons-report checks on safe test fixtures. The Inbox lesson
-  remains Phase 2; Spec 004's new-domain inbox is now live.
+- **Live check (2026-12-09, `https://togetherwed.com`, `main` `2bbdfef`), run by the main
+  session with the builder signing in.** Test wedding `ctest-dtest`; couple account (+couple2)
+  at 1280×800; a new helper account (+helper1, invited and signed up for this check) at 375×812.
+  No browser console errors.
+  - **Couple, Invite lesson: pass.** Started from Home's card (0 of 2). Invited Resend's test
+    address `delivered@resend.dev` as Helper; the button showed "Sending..." and the coach moved
+    to step 2 ("Your invite is on its way") only after the save. "1 of 2 done", then Keep going.
+  - **Couple, Checklist lesson: pass.** A to-do already existed, so it started at "Give it to
+    someone" (as specced). Assigned to listed the invite ("invited, not joined yet"); saved, then
+    the coach moved to "Check one off"; checked it off through the app's confirm. "2 of 2 done";
+    Home's card gone. Database: `done` = invite, checklist; the to-do is done with the invite as
+    assignee; the invite exists.
+  - **Helper welcome card: pass.** First visit showed "Hi mozey, glad you're here" with Find
+    what's yours and Ask Piper. "I'll look around first" closed it; Home showed 0 of 2; it did
+    not reappear after navigating and reloading.
+  - **Hide for now: pass (one device).** The card stayed hidden after reload and `hidden_at` was
+    saved on the server, so it applies everywhere the account signs in. A second device was not
+    checked. (To continue the check, `hidden_at` was cleared on this test row in the database;
+    the app has no way to unhide.)
+  - **Helper, Find what's yours: pass, with one failure (F2).** Assigned to me showed only their
+    to-do ("Assigned to you"); checking it off saved; "1 of 2 done". The to-do (given to the
+    invite before sign-up) is now done and assigned to the helper's account, so the couple sees
+    it done. The note step was already out of scope (see above).
+  - **Helper, Ask Piper: pass.** Ask Piper → "What should we do this week?" → Piper answered,
+    offered no change and said helpers can only view the plan. Then an explanatory "Piper
+    suggests, you decide" card with Got it, then "2 of 2 done". The spec says the lesson ends
+    after the answer; the extra card is in the lesson data on purpose, noted, not a failure.
+  - **375 px: pass.** Welcome card fits; coach is a bottom sheet and moves to the top when the
+    target is low; "Assigned to me", the to-do's box and Ask Piper were uncovered and tappable.
+  - **F1, desktop overlap: fail.** At 1280×800, Invite step 1 ("Bring in your people") puts the
+    card over the left ~40 px of the lit-up invite form, covering the start of the email box and
+    the Helper/Planner/Couple labels. The checklist steps placed the card correctly.
+  - **F2, wrong message after checking off: fail.** When the helper checks off their only open
+    to-do, the coach shows "Nothing's yours yet. When the couple gives you a to-do, it shows up
+    here", while the list behind it shows that to-do done and assigned to them. Cause: the third
+    step in `MINE` (`lib/getting-started.ts`) is skipped only while an open row exists. The
+    lesson still records done.
+  - **Lessons column: pass.** `npm run usage` shows 2/2 for both test accounts and for both
+    pilot partners in pilot couple 2.
+  - **Live before the first pilot couple: pass.** Live 2026-12-02; first pilot sign-up 2026-12-05.
+- **Next (2026-12-09):** fix F1 and F2; Phase 2 inbox lesson.
 
 ## Test data to clean up
 
+- **From the 2026-12-09 live check, in `ctest-dtest`:** invites to `delivered@resend.dev`
+  and the builder's (+helper1); the (+helper1) helper account ("mozey"); the to-do "Live
+  check 006: helper to-do" (done); "Reserve hotel room blocks for guests" is now done and
+  assigned to the `delivered@resend.dev` invite (was open, unassigned).
 - Demo wedding (Maya & Jordan): Sam's "Reserve hotel room blocks for guests" was checked off and
   reopened; it's now **To do**, was **In progress**. Sam's `getting_started` row says both
   lessons are done, so the demo helper won't see the welcome card again until it's deleted
@@ -170,16 +210,18 @@ browser only.
 
 ## Definition of done
 
-- [ ] A new couple (test account) sees the welcome card, finishes Invite and Checklist, and the
+- [x] A new couple (test account) sees the welcome card, finishes Invite and Checklist, and the
       invite and to-dos are really there afterward; the to-do they gave out shows the invited
       person.
-- [ ] A new helper (test invite) finishes "Find what's yours": "Assigned to me" shows their
+- [x] A new helper (test invite) finishes "Find what's yours": "Assigned to me" shows their
       tasks, the checked one is done for the couple too, and the note is on the task.
-- [ ] Stopping mid-lesson, then reloading, shows the lesson unstarted in Getting started on Home.
-- [ ] The welcome card shows once per person per wedding; "Hide for now" sticks across devices.
-- [ ] Works at 375 px and on desktop; no step's card covers its own target.
-- [ ] Live before the first pilot couple signs up.
-- [ ] How we'll know it's used: `npm run usage` gets a "Lessons" column (done of total) from
+- [x] Stopping mid-lesson, then reloading, shows the lesson unstarted in Getting started on Home.
+- [x] The welcome card shows once per person per wedding; "Hide for now" sticks across devices
+      (stored on the server; second device not checked).
+- [ ] Works at 375 px and on desktop; no step's card covers its own target. (Fails F1 on
+      desktop, 2026-12-09.)
+- [x] Live before the first pilot couple signs up.
+- [x] How we'll know it's used: `npm run usage` gets a "Lessons" column (done of total) from
       `getting_started`, so each pilot person shows how far they got.
 - [ ] Phase 2: the inbox lesson, after spec 004 step 2.
 
