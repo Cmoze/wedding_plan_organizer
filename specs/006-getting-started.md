@@ -78,7 +78,8 @@ unchecked; see the live check below.
   reopened; it's now **To do**, was **In progress**. Sam's `getting_started` row says both
   lessons are done, so the demo helper won't see the welcome card again until it's deleted
   (agents were blocked from deleting it).
-- Test account "Pilot" and wedding **"Pilot & Smith"** (to-do "Schedule Temple"). The wedding
+- **Deleted 2026-12-09:** test account "Pilot" and wedding **"Pilot & Smith"**, with its
+  pending `email.com` invite. Was: test account "Pilot" and wedding **"Pilot & Smith"** (to-do "Schedule Temple"). The wedding
   name doesn't start with "Test", so `npm run usage` counts it as a pilot person until it's
   deleted.
 - A pending invite to an `email.com` address (an "aunt.linda" test address) in "Pilot &

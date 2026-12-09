@@ -42,39 +42,12 @@ approved by the builder 2026-11-30.
 
 ## Test data to clean up
 
-Test inboxes are the builder's own plus-addresses, written here only as "the builder's test
-inbox (+couple1)" and so on. The `resend.dev` addresses are Resend's test addresses.
-
-- **Wedding "peace and pete's Wedding"** (inbox slug `peace-pete`): created 2026-11-30 on the
-  local dev server against the shared dev project. Couple account: the builder's test inbox
-  (+couple1). Pending invite to `delivered@resend.dev` (sent twice). Its `email_sends` rows.
-- **Wedding "ctest and dtest's Wedding"** (slug `ctest-dtest`): created 2026-12-01 on the live
-  site. Couple account: the builder's test inbox (+couple2).
-  - Pending invites:
-    - the builder's test inbox (+invite1);
-    - `bounced@resend.dev` (bounced);
-    - `complained@resend.dev` (spam report, cleared by setting its status back to `sent`);
-    - `delivered+paused@resend.dev` (saved while paused, never sent);
-    - a mail-tester.com address (sent from local dev on 8c26064);
-    - `complained+ac29@resend.dev` (spam report for AC29, cleared).
-  - Member: the builder's test inbox (+invite1) account, now a helper.
-  - Its `email_sends` rows.
-  - Inbox emails: "Live check 1 (new domain)", "Live check 2 (+tag)", "Live check 3 (old
-    domain)", and "Re: You're invited to help plan ctest & dtest's wedding".
-- **Wedding "Test Kim & Test Lee"** (slug `test-kim-test-lee`): created 2026-12-01 on the live
-  site for AC29. Couple account: the builder's test inbox (+invite1); Planner: (+couple2).
-  Invites to `delivered+ac29@resend.dev` (saved while paused) and `delivered@resend.dev`
-  (sent), and their `email_sends` rows.
-- **Test accounts to delete:** (+couple1), (+couple2) and (+invite1).
-- **AC11 settled 2026-12-09; these can go now (ask the builder first):** the two 2026-12-09
-  retest invites in `ctest-dtest` (+test2 and a school address), plus the `ctest-dtest` and
-  `test-kim-test-lee` weddings, the (+couple2) and (+invite1) accounts, and everything listed
-  under them. AC12 and AC29 passed on live 2026-12-01.
-- **Older, from spec 006:** the pending invite to an `email.com` address in "Pilot & Smith" is
-  still there. It won't be emailed unless someone taps Send again. Cancel it.
-- **How to remove:** deleting a wedding in Team > Danger zone removes its invites,
-  `email_sends` rows and emails. Delete the test accounts in the Supabase dashboard
-  (Authentication > Users).
+**Cleaned up 2026-12-09** (with the builder's OK): deleted the weddings "Test Kim & Test Lee",
+"peace and pete's Wedding" and "Pilot & Smith" (with their invites, `email_sends` rows and
+emails), and the test accounts (+couple1), (+invite1) and Pilot's `example.test` account.
+**Kept on purpose:** the "ctest and dtest's Wedding" (slug `ctest-dtest`) and its couple
+account (+couple2), as a live test wedding; all its pending test invites (Resend test
+addresses, mail-tester, +test2) were deleted. Its inbox emails and `email_sends` history stay.
 
 ## Problem
 

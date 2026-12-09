@@ -92,7 +92,7 @@ Plain, personal-looking emails sent via Resend from `"Together" <noreply@mail.to
     `c9f89d6`; fixed in `00d22f5` (follow-up below) and rechecked live: login, then Tasks:
     **pass**.
   - Joined-the-wedding email: **not checked** (needs an invite accepted).
-  - **Test data to clean up (don't delete without the builder):** two to-dos "Live check 008
+  - **Test data (deleted 2026-12-09 with the wedding, builder's OK):** two to-dos "Live check 008
     (assign to bob)" and "Live check 008 (assign to me)" in Test Kim & Test Lee; the planner's
     notifications there are now off (turn back on from Team as that account if needed).
 
