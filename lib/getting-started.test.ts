@@ -77,4 +77,14 @@ describe("guided lessons (spec 006)", () => {
     expect(notSent.body).not.toMatch(/on its way|emailed it/);
     expect(invite.done).not.toMatch(/on its way/);
   });
+
+  it("never says Nothing's yours yet to a helper who just checked off their only to-do (F2)", () => {
+    const mine = lessonsFor("helper").find((l) => l.id === "mine")!;
+    const empty = mine.steps.find((s) => s.title === "Nothing's yours yet")!;
+    // Skipped while any of their own rows is listed, done ones included, not only open ones.
+    expect(empty.skipIf).toBe(
+      '[data-tour="task-list"][data-filter="mine"] [data-tour="task-row"]',
+    );
+    expect(empty.skipIf).not.toContain("data-open");
+  });
 });

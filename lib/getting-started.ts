@@ -48,6 +48,8 @@ export type Lesson = {
 
 const ROW = '[data-tour="task-row"]';
 const OPEN_ROW = `${ROW}[data-open="true"]`;
+/** Any of the person's own to-dos on the Assigned to me list, open or done. */
+const MINE_ROW = `[data-tour="task-list"][data-filter="mine"] ${ROW}`;
 
 const INVITE_SENT = '[data-tour="invite-sent"]';
 const INVITE_NOT_SENT = '[data-tour="invite-not-sent"]';
@@ -138,7 +140,8 @@ const MINE: Lesson = {
     },
     {
       target: '[data-tour="task-list"]',
-      skipIf: OPEN_ROW,
+      // Skipped once they have any to-do, even one they just checked off (spec 006, F2).
+      skipIf: MINE_ROW,
       title: "Nothing's yours yet",
       body: "When the couple gives you a to-do, it shows up here, and on Home under My tasks.",
       button: "Got it",

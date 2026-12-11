@@ -23,6 +23,7 @@ import {
   hideGettingStartedAction,
   markWelcomedAction,
 } from "@/app/actions";
+import { CARD_W, placeCoachCard } from "@/lib/coach-placement";
 import {
   lessonsFor,
   tourFor,
@@ -560,7 +561,6 @@ function Modal({ children }: { children: React.ReactNode }) {
 }
 
 const PAD = 8;
-const CARD_W = 360;
 
 /**
  * Dims the page except the target, and blocks clicks outside it (four panels around a hole).
@@ -606,30 +606,7 @@ function Coach({
       : { bottom: 8, left: 8, right: 8 };
   } else if (!hole) {
     card = { top: vh / 2 - 100, left: vw / 2 - CARD_W / 2, width: CARD_W };
-  } else {
-    const gap = 16;
-    let top: number;
-    let left = hole.left;
-    const fitsRight = hole.right + gap + CARD_W < vw - 12;
-    // Beside the sidebar, centred on the item; elsewhere below, then above, then beside.
-    if (hole.right < vw * 0.4 && fitsRight) {
-      left = hole.right + gap;
-      top = (hole.top + hole.bottom) / 2 - h / 2;
-    } else if (hole.bottom + gap + h < vh) top = hole.bottom + gap;
-    else if (hole.top - gap - h > 0) top = hole.top - gap - h;
-    else if (hole.right + gap + CARD_W < vw) {
-      left = hole.right + gap;
-      top = hole.top;
-    } else {
-      left = hole.left - gap - CARD_W;
-      top = hole.top;
-    }
-    card = {
-      top: Math.max(12, Math.min(top, vh - h - 12)),
-      left: Math.max(12, Math.min(left, vw - CARD_W - 12)),
-      width: CARD_W,
-    };
-  }
+  } else card = placeCoachCard(hole, vw, vh, h);
 
   return (
     <>

@@ -125,6 +125,21 @@ describe("POST /api/ai/email-draft", () => {
     expect(draftEmailReply).not.toHaveBeenCalled();
   });
 
+  it("maps a malformed Piper answer to a recoverable error, not a reply (AC34)", async () => {
+    draftEmailReply.mockImplementationOnce(() => {
+      const error = new Error("Piper gave an incomplete answer") as Error & {
+        code: string;
+      };
+      error.code = "bad_output";
+      throw error;
+    });
+    const response = await POST(request());
+    expect(response.ok).toBe(false);
+    const data = await response.json();
+    expect(data).not.toHaveProperty("reply");
+    expect(data.code).toBe("bad_output");
+  });
+
   it("maps a model outage to a recoverable unavailable response", async () => {
     draftEmailReply.mockImplementationOnce(() => {
       const error = new Error("Piper is unavailable") as Error & {
