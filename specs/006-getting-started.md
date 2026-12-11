@@ -1,8 +1,8 @@
 # Spec 006: Guided first steps
 
 **Status:** Phase 1 live and live-checked 2026-12-09: couple and helper lessons pass end to
-end. Two failures open (coach card overlaps the invite form on desktop; helper sees "Nothing's
-yours yet" right after checking off their only to-do). Phase 2 (inbox lesson) not built.
+end. Its two failures (F1, F2) were fixed 2026-12-10 (`e19246e`) and pass on a local check;
+not yet rechecked on the live site. Phase 2 (inbox lesson) not built.
 **Date:** 2026-11-30
 
 ## Progress
@@ -106,7 +106,17 @@ yours yet" right after checking off their only to-do). Phase 2 (inbox lesson) no
   - **Lessons column: pass.** `npm run usage` shows 2/2 for both test accounts and for both
     pilot partners in pilot couple 2.
   - **Live before the first pilot couple: pass.** Live 2026-12-02; first pilot sign-up 2026-12-05.
-- **Next (2026-12-09):** fix F1 and F2; Phase 2 inbox lesson.
+- **2026-12-10, F1 and F2 fixed** (`e19246e`), checked locally against the dev database at
+  1280×800:
+  - **F1: pass.** Card placement moved to `lib/coach-placement.ts`. When a target is too tall
+    for the card above or below it, the card goes on the side with more room and narrows to
+    fit (at least 240 px). On the Team page the invite form was at x 333–1203; the card sat at
+    x 12–309, 297 px wide, covering nothing of it. Unit tests cover the 1280×800 case.
+  - **F2: pass.** "Nothing's yours yet" is now skipped when any of the helper's own to-dos is
+    listed on Assigned to me, done ones included. As `+helper1`, with one open to-do: step 2,
+    checked it off, then straight to "You're all set" (2 of 2 done). To set this up the couple
+    reopened "Live check 006: helper to-do"; it ended done again.
+- **Next (2026-12-10):** recheck F1 and F2 on the live site after landing; Phase 2 inbox lesson.
 
 ## Test data to clean up
 
@@ -218,8 +228,8 @@ browser only.
 - [x] Stopping mid-lesson, then reloading, shows the lesson unstarted in Getting started on Home.
 - [x] The welcome card shows once per person per wedding; "Hide for now" sticks across devices
       (stored on the server; second device not checked).
-- [ ] Works at 375 px and on desktop; no step's card covers its own target. (Fails F1 on
-      desktop, 2026-12-09.)
+- [x] Works at 375 px and on desktop; no step's card covers its own target. (Failed F1 on
+      desktop 2026-12-09; fixed and checked locally 2026-12-10, `e19246e`.)
 - [x] Live before the first pilot couple signs up.
 - [x] How we'll know it's used: `npm run usage` gets a "Lessons" column (done of total) from
       `getting_started`, so each pilot person shows how far they got.

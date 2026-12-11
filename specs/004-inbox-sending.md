@@ -4,8 +4,8 @@
 2026-11-25. Steps 2 and 3 (inbox on the new domain; invites that send themselves) live, all 29
 ACs pass (AC11 passed on live 2026-12-09: Gmail Primary, SPF/DKIM/DMARC pass); awaiting PM
 sign-off. Step 5 (reply box and threading) and Step 6a (new email + Sent tab) live. Step 7
-(Piper draft-a-reply, AC30–AC38) live since 2026-12-04; PM sign-off (T16) waits only on AC34
-(no direct test for malformed structured model output). Their data change (`email_sends`)
+(Piper draft-a-reply, AC30–AC38) live since 2026-12-04; AC34's malformed-output tests added 2026-12-10
+(`e19246e`), and Step 7 signed off (T16) at the builder's direction. Their data change (`email_sends`)
 approved by the builder 2026-11-30.
 **Date:** 2026-11-25 (steps 2 and 3 added 2026-11-30)
 
